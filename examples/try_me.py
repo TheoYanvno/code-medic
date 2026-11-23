@@ -19,3 +19,9 @@ def check(value, done):
         return False
     if done == True:
         return True
+
+
+def greet(role):
+    if role is "admin":
+        return "Welcome back, admin"
+    return "Hello"

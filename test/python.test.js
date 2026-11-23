@@ -71,3 +71,21 @@ test('every Python issue explains why and offers exactly two fixes', () => {
     assert.ok(issue.why.length > 20, issue.rule);
   }
 });
+
+test('is with a string or number literal becomes == or !=', () => {
+  const text = 'if name is "admin":\n    go()';
+  const [issue] = analyze(text, 'python');
+  assert.strictEqual(issue.rule, 'is-literal');
+  assert.strictEqual(apply(text, issue.fixes[0]).split('\n')[0], 'if name == "admin":');
+  assert.ok(apply(text, issue.fixes[1]).includes('code-medic-ignore'));
+  const [not] = analyze("if count is not 0:\n    go()", 'python');
+  assert.strictEqual(apply("if count is not 0:\n    go()", not.fixes[0]).split('\n')[0], 'if count != 0:');
+  assert.deepStrictEqual(ids("ok = '' is x"), ['is-literal']);
+  assert.deepStrictEqual(ids('ok = x is -1.5'), ['is-literal']);
+  assert.deepStrictEqual(ids('ok = x is f"{y}"'), ['is-literal']);
+});
+
+test('is with None, True, False or another name is left alone', () => {
+  assert.deepStrictEqual(ids('a = x is None\nb = x is not y\nc = x is True\nd = isinstance(x, int)'), []);
+  assert.deepStrictEqual(ids('msg = "this is 1 test"\n# x is "y"'), []);
+});
