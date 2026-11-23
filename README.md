@@ -59,15 +59,15 @@ To try the extension, open this folder in VS Code and press F5 (Run Extension). 
 ## Package it
 
 ```bash
-npm run package              # uses @vscode/vsce to build code-medic-0.2.0.vsix
-code --install-extension code-medic-0.2.0.vsix
+npm run package              # uses @vscode/vsce to build code-medic-0.3.0.vsix
+code --install-extension code-medic-0.3.0.vsix
 ```
 
 `.vscodeignore` keeps the tests and examples out of the package, so only `src/`, the README, the changelog and the license ship.
 
 ## Planned
 
-- An icon and a release on the VS Code Marketplace
+- A release on the VS Code Marketplace (the package and icon are ready; publishing needs the publisher account)
 
 ## Credits
 
