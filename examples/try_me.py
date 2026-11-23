@@ -15,6 +15,7 @@ def load(path):
 
 
 def check(value, done):
+    checked = True
     if value == None:
         return False
     if done == True:

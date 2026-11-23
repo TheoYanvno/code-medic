@@ -87,5 +87,6 @@ test('is with a string or number literal becomes == or !=', () => {
 
 test('is with None, True, False or another name is left alone', () => {
   assert.deepStrictEqual(ids('a = x is None\nb = x is not y\nc = x is True\nd = isinstance(x, int)'), []);
+  assert.deepStrictEqual(ids('if y0 is None:\n    pass\nok = a1 is b\nok = v.x2 is c'), []);
   assert.deepStrictEqual(ids('msg = "this is 1 test"\n# x is "y"'), []);
 });

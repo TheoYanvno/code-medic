@@ -1,6 +1,6 @@
 'use strict';
 // Rules about the flow of a function, for every language. Each issue explains the problem and offers two fixes.
-const { register } = require('../engine');
+const { register, mask } = require('../engine');
 
 const EXITS = { js: /^(return|throw|break|continue)\b/, ts: /^(return|throw|break|continue)\b/, py: /^(return|raise|break|continue)\b/ };
 // Lines that can follow an exit and still run (or aren't code to run): the end of the block, the next
@@ -16,7 +16,7 @@ const indentOf = (raw) => raw.match(/^\s*/)[0];
 const empty = (code, lang) => (lang === 'py' ? /^\s*$/ : /^[\s/*]*$/).test(code);
 
 /** True if a masked line closes every (, [ and { it opens and doesn't end mid-expression. */
-function complete(code, lang) {
+function complete(code, raw, lang) {
   let depth = 0;
   for (const c of code) {
     if ('([{'.includes(c)) depth++;
@@ -24,6 +24,10 @@ function complete(code, lang) {
     if (depth < 0) return false;
   }
   if (depth !== 0) return false;
+  // A string that stays open past the end of the line (a template literal or docstring) continues the statement.
+  const state = { inBlock: false, inString: null };
+  mask(raw, lang === 'ts' ? 'js' : lang, state);
+  if (state.inString || state.inBlock) return false;
   const end = code.trimEnd();
   return lang === 'py' ? !/[\\,(:]$/.test(end) : !/([,(=+\-*/&|?:]|=>)$/.test(end);
 }
@@ -39,7 +43,7 @@ register({
     if (p < 0) return [];
     const exit = EXITS[lang].exec(masked[p].trim());
     const indent = indentOf(ctx.raw);
-    if (!exit || indentOf(lines[p]) !== indent || !complete(masked[p], lang)) return [];
+    if (!exit || indentOf(lines[p]) !== indent || !complete(masked[p], lines[p], lang)) return [];
     if (STILL_RUNS[lang].test(ctx.code.trim())) return [];
 
     // The unreachable code runs to the end of the block: the last code line before the indent drops.
