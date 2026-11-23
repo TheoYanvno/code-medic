@@ -3,3 +3,4 @@
 require('./javascript');
 require('./typescript');
 require('./python');
+require('./flow');
