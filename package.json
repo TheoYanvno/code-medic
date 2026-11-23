@@ -65,7 +65,8 @@
               "non-null-assertion",
               "parse-int-radix",
               "bool-comparison",
-              "is-literal"
+              "is-literal",
+              "unreachable-code"
             ]
           },
           "description": "Rules to turn off, for example [\"no-var\"]."

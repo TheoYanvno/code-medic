@@ -25,3 +25,4 @@ def greet(role):
     if role is "admin":
         return "Welcome back, admin"
     return "Hello"
+    print("greeted", role)

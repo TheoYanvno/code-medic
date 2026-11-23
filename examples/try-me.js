@@ -11,6 +11,7 @@ function addAll(values) {
   }
   console.log('total is', total);
   return total;
+  total = 0;
 }
 
 if (addAll(['1', '2', '3']) != 6) { debugger; }
