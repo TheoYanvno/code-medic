@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- New rules: `is-literal` (Python `is "x"` or `is 0`), `unreachable-code` (after `return`, `throw`, `raise`, `break` or `continue`) and `unused-variable`, for 15 rules in all
+- `is-literal` is part of Fix All
+- Removing unreachable code takes the whole block; an unused call result keeps the call
+- An icon for the Extensions view and the Marketplace
+
 ## 0.2.0
 
 - Settings: turn Code Medic or single rules off, and change any rule's severity
