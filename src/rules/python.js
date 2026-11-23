@@ -125,3 +125,36 @@ register({
     return out;
   },
 });
+
+register({
+  id: 'is-literal',
+  languages: ['py'],
+  check(ctx) {
+    const out = [];
+    // "is" or "is not" next to a string or number literal, on either side. Strings are masked, so a
+    // literal shows as its quote marks (with an optional b/r/f prefix). None, True and False are fine.
+    const LIT = String.raw`(?:[bBrRuUfF]{0,2}(?:"[^"]*"|'[^']*')|-?\d[\w.]*)`;
+    const right = new RegExp(String.raw`\bis(\s+not)?\s+(?=${LIT})`);
+    const left = new RegExp(String.raw`(?<=${LIT}\s+)is(\s+not)?\b`);
+    for (const re of [right, left]) {
+      for (const m of matches(ctx.code, re)) {
+        const end = m.index + 2 + (m[1] ? m[1].length : 0);
+        if (out.some((o) => o.start === m.index)) continue;
+        const better = m[1] ? '!=' : '==';
+        const op = m[1] ? 'is not' : 'is';
+        out.push({
+          start: m.index, end, severity: 'warning',
+          message: `"${op}" with a literal: use ${better}`,
+          why: `"${op}" checks whether two names point at the very same object, not whether the values are ` +
+            `equal. Two equal strings or numbers can be different objects, so the answer changes between runs ` +
+            `and Python versions (3.8 and later warn about it). ${better} compares the values.`,
+          fixes: [
+            { title: `Change to ${better}`, edits: [replace(ctx.line, m.index, end, better)] },
+            { title: 'Keep it and mark this line as intended', edits: [ignore(ctx)] },
+          ],
+        });
+      }
+    }
+    return out;
+  },
+});

@@ -39,7 +39,7 @@ function findIssue(issues, rule, line, start) {
  * Rules whose first fix is safe to apply without looking: it never changes what correct code does.
  * The others (const or let? remove the line or comment it out?) need a choice, so Fix All leaves them.
  */
-const FIX_ALL_SAFE = new Set(['loose-equality', 'none-comparison', 'bare-except', 'no-debugger', 'non-null-assertion']);
+const FIX_ALL_SAFE = new Set(['loose-equality', 'none-comparison', 'bare-except', 'no-debugger', 'non-null-assertion', 'is-literal']);
 
 const cmp = (a, b) => a.line - b.line || a.character - b.character;
 const isInsert = (r) => cmp(r.start, r.end) === 0;

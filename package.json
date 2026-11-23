@@ -64,7 +64,8 @@
               "no-explicit-any",
               "non-null-assertion",
               "parse-int-radix",
-              "bool-comparison"
+              "bool-comparison",
+              "is-literal"
             ]
           },
           "description": "Rules to turn off, for example [\"no-var\"]."

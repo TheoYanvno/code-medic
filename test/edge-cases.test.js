@@ -58,7 +58,7 @@ test('every issue from every rule offers exactly two fixes', () => {
   const samples = {
     javascript: 'var a = 1;\nif (a == 1) { debugger; }\nconsole.log(a);\nparseInt(a);',
     typescript: 'let b: any = x!.y;',
-    python: 'def f(a=[]):\n    try:\n        pass\n    except:\n        print(a == None, a == True)',
+    python: 'def f(a=[]):\n    try:\n        pass\n    except:\n        print(a == None, a == True, a is "x")',
   };
   const seen = new Set();
   for (const [lang, code] of Object.entries(samples)) {
