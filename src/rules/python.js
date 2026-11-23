@@ -135,7 +135,7 @@ register({
     // literal shows as its quote marks (with an optional b/r/f prefix). None, True and False are fine.
     const LIT = String.raw`(?:[bBrRuUfF]{0,2}(?:"[^"]*"|'[^']*')|-?\d[\w.]*)`;
     const right = new RegExp(String.raw`\bis(\s+not)?\s+(?=${LIT})`);
-    const left = new RegExp(String.raw`(?<=${LIT}\s+)is(\s+not)?\b`);
+    const left = new RegExp(String.raw`(?<=(?<![\w.])${LIT}\s+)is(\s+not)?\b`);
     for (const re of [right, left]) {
       for (const m of matches(ctx.code, re)) {
         const end = m.index + 2 + (m[1] ? m[1].length : 0);

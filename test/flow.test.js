@@ -37,6 +37,7 @@ test('code that still runs after an exit is left alone', () => {
     'try {\n  return a;\n} catch (e) {\n  log(e);\n} finally {\n  done();\n}',
     'function f() {\n  return 1;\n  // a note after the return\n}',
     'const s = `\n  return 1;\n  two\n`;',                    // inside a template literal
+    'function f() {\n  return `<b ${a ? `x` : "y"}>\n  ${name}\n  </b>`;\n}',   // a template that spans lines
   ];
   for (const code of fine) assert.deepStrictEqual(only(code, 'javascript'), [], code);
 });

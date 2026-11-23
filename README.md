@@ -2,7 +2,7 @@
 
 A VS Code extension that finds common mistakes in JavaScript, TypeScript and Python as you type, explains each one in plain words, and offers **two** ways to fix it from the Quick Fix menu (the light bulb, or Ctrl+.).
 
-**Status:** working. 14 rules across JavaScript, TypeScript and Python, two Quick Fixes per issue, hover explanations, settings, Fix All and a status bar count. See the [changelog](CHANGELOG.md).
+**Status:** working. 15 rules across JavaScript, TypeScript and Python, two Quick Fixes per issue, hover explanations, settings, Fix All and a status bar count. See the [changelog](CHANGELOG.md).
 
 ## How it works
 
@@ -15,6 +15,7 @@ A VS Code extension that finds common mistakes in JavaScript, TypeScript and Pyt
 - A `console.log` or `debugger` that shares a line with other code is removed on its own, so `if (x) { debugger; }` keeps its `if`.
 - Strings and comments that span lines (template literals, block comments, Python docstrings) are masked too.
 - Code after a `return`, `throw`, `raise`, `break` or `continue` at the same level is flagged once for the whole block, and removing or commenting it out takes the whole block. A `return` that continues onto the next lines, the next `case` or `else`, and hoisted JavaScript functions are left alone.
+- A variable inside a function that's given a value and never read anywhere in the file is flagged. If its value is a call (`const res = await save(user)`), the fix keeps the call and drops the name, so nothing stops running. Top-level names (another file may import them), class attributes, Python keyword arguments and names starting with `_` are left alone.
 - Add `code-medic-ignore` in a comment at the end of a line to skip it.
 
 ## Rules so far
@@ -33,6 +34,7 @@ A VS Code extension that finds common mistakes in JavaScript, TypeScript and Pyt
 | `none-comparison` | Python | `is None` / `is not None` | Mark as intended |
 | `leftover-print` | Python | Remove the line | Change to `logging.debug()` (adds the import) |
 | `unreachable-code` | JS/TS/Python | Remove the unreachable code | Comment it out |
+| `unused-variable` | JS/TS/Python | Remove the line, or keep the call and drop the name | Rename to `_name` (or mark as intended) |
 | `bool-comparison` | Python | `is True` / `is False` | Mark as intended |
 | `is-literal` | Python | `is "x"` becomes `==`, `is not 0` becomes `!=` | Mark as intended |
 
@@ -65,7 +67,6 @@ code --install-extension code-medic-0.2.0.vsix
 
 ## Planned
 
-- More rules (unused variables)
 - An icon and a release on the VS Code Marketplace
 
 ## Credits

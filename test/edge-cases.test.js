@@ -56,7 +56,7 @@ test('Windows line endings and empty files', () => {
 
 test('every issue from every rule offers exactly two fixes', () => {
   const samples = {
-    javascript: 'var a = 1;\nif (a == 1) { debugger; }\nconsole.log(a);\nparseInt(a);\nfunction g() {\n  return 1;\n  a++;\n}',
+    javascript: 'var a = 1;\nif (a == 1) { debugger; }\nconsole.log(a);\nparseInt(a);\nfunction g() {\n  const unused = 2;\n  return 1;\n  a++;\n}',
     typescript: 'let b: any = x!.y;',
     python: 'def f(a=[]):\n    try:\n        pass\n    except:\n        print(a == None, a == True, a is "x")',
   };

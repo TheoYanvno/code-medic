@@ -5,6 +5,7 @@
 var total = 0;
 
 function addAll(values) {
+  const count = values.length;
   for (var i = 0; i < values.length; i++) {
     if (values[i] == null) continue;
     total += parseInt(values[i]);
