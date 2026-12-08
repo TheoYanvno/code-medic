@@ -73,3 +73,12 @@ test('Fix All leaves an inline debugger line otherwise intact', () => {
   const plan = planFixAll(analyze(code, 'javascript'));
   assert.strictEqual(applyEdits(code, plan.edits), 'if (a === b) { }');
 });
+
+test('Windows line endings (CRLF) give the same issues at the same columns', () => {
+  const unix = 'var x = 1;\nif (x == 1) {}\n';
+  const windows = unix.replace(/\n/g, '\r\n');
+  const where = (text) => analyze(text, 'javascript').map((i) => [i.rule, i.line, i.start, i.end]);
+  assert.deepStrictEqual(where(windows), where(unix));
+  const py = 'def f(a=[]):\r\n    return a\r\n    print(1)\r\n';
+  assert.deepStrictEqual(analyze(py, 'python').map((i) => i.rule).sort(), ['leftover-print', 'mutable-default', 'unreachable-code']);
+});

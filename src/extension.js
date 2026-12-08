@@ -15,7 +15,8 @@ const SELECTOR = Object.keys(LANGUAGES).map((language) => ({ language }));
 
 function toDiagnostic(issue) {
   const range = new vscode.Range(issue.line, issue.start, issue.line, issue.end);
-  const d = new vscode.Diagnostic(range, issue.message, SEVERITY[issue.severity] || SEVERITY.warning);
+  // DiagnosticSeverity.Error is 0, so `??`, not `||`, or an "error" setting would show as a warning.
+  const d = new vscode.Diagnostic(range, issue.message, SEVERITY[issue.severity] ?? SEVERITY.warning);
   d.source = 'Code Medic';
   d.code = issue.rule;
   return d;
