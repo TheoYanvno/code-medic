@@ -2,7 +2,11 @@
 
 A VS Code extension that finds common mistakes in JavaScript, TypeScript and Python as you type, explains each one in plain words, and offers **two** ways to fix it from the Quick Fix menu (the light bulb, or Ctrl+.).
 
-**Status:** working. 15 rules across JavaScript, TypeScript and Python, two Quick Fixes per issue, hover explanations, settings, Fix All and a status bar count. See the [changelog](CHANGELOG.md).
+**Status:** version 1.0.0, ready for the VS Code Marketplace. 15 rules across JavaScript, TypeScript and Python, two Quick Fixes per issue, hover explanations, settings, Fix All and a status bar count. See the [changelog](CHANGELOG.md).
+
+## Install
+
+Once it's on the Marketplace: open the Extensions view in VS Code (Ctrl+Shift+X), search for **Code Medic**, and click Install. Until then, install the `.vsix` file as shown under [Package it](#package-it). Needs VS Code 1.85 or later; works on Windows, macOS and Linux.
 
 ## How it works
 
@@ -51,23 +55,27 @@ Changes apply right away to every open file.
 ## Run it
 
 ```bash
-npm test                     # engine tests, no VS Code needed
+npm test                     # 72 tests, no VS Code needed
 ```
+
+The tests cover the engine, every rule and fix, and the VS Code side, which runs against a small stand-in for the `vscode` module. GitHub Actions runs them on Windows and Linux with Node 18, 20 and 22 on every push.
 
 To try the extension, open this folder in VS Code and press F5 (Run Extension). In the window that opens, open the files in `examples/`: each one has a mistake on almost every line.
 
 ## Package it
 
 ```bash
-npm run package              # uses @vscode/vsce to build code-medic-0.3.0.vsix
-code --install-extension code-medic-0.3.0.vsix
+npm run package              # uses @vscode/vsce to build code-medic-1.0.0.vsix
+code --install-extension code-medic-1.0.0.vsix
 ```
 
 `.vscodeignore` keeps the tests and examples out of the package, so only `src/`, the README, the changelog and the license ship.
 
-## Planned
+## Publish it
 
-- A release on the VS Code Marketplace (the package and icon are ready; publishing needs the publisher account)
+1. Create a publisher at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage) with the ID `theoyanvno` (the `publisher` in `package.json`; change it there if you pick another).
+2. Either upload the `.vsix` from `npm run package` on that page (**New extension → Visual Studio Code**), or create a Personal Access Token in Azure DevOps with the **Marketplace (Manage)** scope, then run `npx @vscode/vsce login theoyanvno` and `npm run publish`.
+3. Later versions: raise `version` in `package.json`, add a changelog entry, and publish again.
 
 ## Credits
 

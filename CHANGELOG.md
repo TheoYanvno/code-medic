@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- First Marketplace release
+- Fixed: setting a rule's severity to `error` showed it as a warning
+- Tests for the VS Code side (diagnostics, Quick Fixes, hovers, Fix All, settings and the status bar), 72 tests in all
+- Windows line endings checked the same as Unix ones
+- Tests run on Windows and Linux with Node 18, 20 and 22 on every push
+
 ## 0.3.0
 
 - New rules: `is-literal` (Python `is "x"` or `is 0`), `unreachable-code` (after `return`, `throw`, `raise`, `break` or `continue`) and `unused-variable`, for 15 rules in all
