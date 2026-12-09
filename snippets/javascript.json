@@ -1,0 +1,92 @@
+{
+  "Node script": {
+    "prefix": "cm-script",
+    "isFileTemplate": true,
+    "description": "A Node.js script with a main function and error handling",
+    "body": [
+      "'use strict';",
+      "",
+      "/** ${1:What this script does.} */",
+      "async function main() {",
+      "  ${0}",
+      "}",
+      "",
+      "main().catch((error) => {",
+      "  process.exitCode = 1;",
+      "  throw error;",
+      "});"
+    ]
+  },
+  "Function": {
+    "prefix": "cm-function",
+    "description": "A function with a JSDoc comment",
+    "body": [
+      "/**",
+      " * ${2:What it does.}",
+      " * @param {${3:string}} ${4:value}",
+      " * @returns {${5:string}}",
+      " */",
+      "function ${1:name}(${4:value}) {",
+      "  ${0:return ${4:value};}",
+      "}"
+    ]
+  },
+  "Async function with try/catch": {
+    "prefix": "cm-async",
+    "description": "An async function that handles errors",
+    "body": [
+      "async function ${1:load}(${2:url}) {",
+      "  try {",
+      "    ${0}",
+      "  } catch (error) {",
+      "    throw new Error(`${1:load} failed: \\${error.message}`);",
+      "  }",
+      "}"
+    ]
+  },
+  "Fetch JSON": {
+    "prefix": "cm-fetch",
+    "description": "Get JSON from a URL and check the response",
+    "body": [
+      "const response = await fetch(${1:'https://api.example.com/items'});",
+      "if (!response.ok) throw new Error(`Request failed: \\${response.status}`);",
+      "const ${2:data} = await response.json();",
+      "$0"
+    ]
+  },
+  "Class": {
+    "prefix": "cm-class",
+    "description": "A class with a constructor and a method",
+    "body": [
+      "class ${1:Name} {",
+      "  constructor(${2:value}) {",
+      "    this.${2:value} = ${2:value};",
+      "  }",
+      "",
+      "  ${3:describe}() {",
+      "    return `${1:Name}: \\${this.${2:value}}`;",
+      "  }",
+      "}",
+      "$0"
+    ]
+  },
+  "Loop over an array": {
+    "prefix": "cm-forof",
+    "description": "for...of over an array",
+    "body": [
+      "for (const ${2:item} of ${1:items}) {",
+      "  ${0}",
+      "}"
+    ]
+  },
+  "Read a file": {
+    "prefix": "cm-readfile",
+    "description": "Read a text file with fs/promises",
+    "body": [
+      "const { readFile } = require('node:fs/promises');",
+      "",
+      "const ${2:text} = await readFile(${1:'notes.txt'}, 'utf8');",
+      "$0"
+    ]
+  }
+}

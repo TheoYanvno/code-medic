@@ -1,0 +1,101 @@
+{
+  "Script with main()": {
+    "prefix": "cm-script",
+    "isFileTemplate": true,
+    "description": "A Python script with a main() function",
+    "body": [
+      "\"\"\"${1:What this script does.}\"\"\"",
+      "",
+      "",
+      "def main() -> None:",
+      "    ${0:pass}",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    main()"
+    ]
+  },
+  "Function with docstring": {
+    "prefix": "cm-def",
+    "description": "A function with type hints and a docstring",
+    "body": [
+      "def ${1:name}(${2:value}: ${3:str}) -> ${4:str}:",
+      "    \"\"\"${5:What it does.}\"\"\"",
+      "    ${0:return ${2:value}}"
+    ]
+  },
+  "Class": {
+    "prefix": "cm-class",
+    "description": "A class with __init__ and __repr__",
+    "body": [
+      "class ${1:Name}:",
+      "    \"\"\"${2:What it represents.}\"\"\"",
+      "",
+      "    def __init__(self, ${3:value}: ${4:str}) -> None:",
+      "        self.${3:value} = ${3:value}",
+      "",
+      "    def __repr__(self) -> str:",
+      "        return f\"${1:Name}({self.${3:value}!r})\"",
+      "$0"
+    ]
+  },
+  "Dataclass": {
+    "prefix": "cm-dataclass",
+    "description": "A dataclass",
+    "body": [
+      "from dataclasses import dataclass, field",
+      "",
+      "",
+      "@dataclass",
+      "class ${1:Item}:",
+      "    ${2:name}: ${3:str}",
+      "    ${4:tags}: list[str] = field(default_factory=list)",
+      "$0"
+    ]
+  },
+  "Read a file": {
+    "prefix": "cm-readfile",
+    "description": "Read a text file safely",
+    "body": [
+      "with open(${1:\"notes.txt\"}, encoding=\"utf-8\") as file:",
+      "    ${2:text} = file.read()",
+      "$0"
+    ]
+  },
+  "try/except": {
+    "prefix": "cm-try",
+    "description": "Catch a specific error",
+    "body": [
+      "try:",
+      "    ${1:pass}",
+      "except ${2:ValueError} as error:",
+      "    ${0:raise}"
+    ]
+  },
+  "Command-line tool": {
+    "prefix": "cm-cli",
+    "isFileTemplate": true,
+    "description": "A script that reads command-line arguments",
+    "body": [
+      "\"\"\"${1:What this tool does.}\"\"\"",
+      "",
+      "import argparse",
+      "",
+      "",
+      "def handle(${2:path}: str) -> None:",
+      "    \"\"\"${4:Do the work.}\"\"\"",
+      "    ${0:pass}",
+      "",
+      "",
+      "def main() -> None:",
+      "    parser = argparse.ArgumentParser(description=\"${1:What this tool does.}\")",
+      "    parser.add_argument(\"${2:path}\", help=\"${3:the file to read}\")",
+      "    args = parser.parse_args()",
+      "    handle(args.${2:path})",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    main()"
+    ]
+  }
+}

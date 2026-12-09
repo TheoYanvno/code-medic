@@ -9,6 +9,7 @@ const Module = require('node:module');
 /** A fake document whose text can be changed, like a TextDocument. */
 function makeDoc(text, languageId, name = 'file') {
   return {
+    get lineCount() { return this.text.split('\n').length; },
     uri: { toString: () => `file:///${name}`, name },
     languageId,
     text,
@@ -19,12 +20,18 @@ function makeDoc(text, languageId, name = 'file') {
 /** Builds the stand-in vscode API and records what the extension does with it. */
 function fakeVscode() {
   const handlers = {};
-  const on = (name) => (fn) => { handlers[name] = fn; return { dispose() {} }; };
+  const listeners = {};
+  const on = (name) => (fn) => {                          // several listeners can share an event
+    (listeners[name] ||= []).push(fn);
+    handlers[name] = (...args) => listeners[name].forEach((f) => f(...args));
+    return { dispose() {} };
+  };
   const config = { enable: true, disabledRules: [], severity: {} };
   const diagnostics = new Map();
   const messages = [];
   const commands = {};
   const applied = [];
+  const decorated = [];                                   // [{ type, ranges }] from setDecorations
   const status = { text: '', tooltip: '', visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() {} };
   class Range { constructor(sl, sc, el, ec) { this.start = { line: sl, character: sc }; this.end = { line: el, character: ec }; } }
   class Diagnostic { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } }
@@ -49,6 +56,9 @@ function fakeVscode() {
     window: {
       activeTextEditor: undefined,
       createStatusBarItem: () => status,
+      visibleTextEditors: [],
+      createTextEditorDecorationType: (options) => ({ options, disposed: false, dispose() { this.disposed = true; } }),
+      onDidChangeVisibleTextEditors: on('visible'),
       showInformationMessage: (m) => messages.push(m),
       onDidChangeActiveTextEditor: on('activeEditor'),
     },
@@ -63,13 +73,18 @@ function fakeVscode() {
     },
     commands: { registerCommand: (name, fn) => { commands[name] = fn; return { dispose() {} }; } },
   };
-  return { api, handlers, config, diagnostics, messages, commands, applied, status };
+  return { api, handlers, config, diagnostics, messages, commands, applied, status, decorated };
 }
 
+/** An editor showing a document; records the decorations set on it. */
+const makeEditor = (doc, fake) => ({ document: doc, setDecorations: (type, ranges) => fake.decorated.push({ type, ranges, doc }) });
+
 /** Loads a fresh copy of the extension wired to a fresh fake vscode, and activates it. */
-function start(openDocs = []) {
+function start(openDocs = [], { visible = false, config = {} } = {}) {
   const fake = fakeVscode();
+  Object.assign(fake.config, config);
   fake.api.workspace.textDocuments = openDocs;
+  if (visible) fake.api.window.visibleTextEditors = openDocs.map((d) => makeEditor(d, fake));
   const load = Module._load;
   Module._load = function (request, ...rest) { return request === 'vscode' ? fake.api : load.call(this, request, ...rest); };
   try {
@@ -203,4 +218,36 @@ test('closing a document clears its diagnostics', () => {
   const fake = start([doc]);
   fake.handlers.close(doc);
   assert.strictEqual(fake.diagnostics.has('file:///l.js'), false);
+});
+
+test('each visible file is coloured by its language: red TypeScript, yellow JavaScript and Java, blue Python', () => {
+  const docs = [makeDoc('let a: number = 1;\n', 'typescript', 'a.ts'), makeDoc('let b = 1;\n', 'javascript', 'b.js'),
+    makeDoc('class A {}\n', 'java', 'A.java'), makeDoc('x = 1\n', 'python', 'c.py'), makeDoc('# notes\n', 'markdown', 'd.md')];
+  const fake = start(docs, { visible: true });
+  const colorOf = (name) => fake.decorated.find((d) => d.doc.uri.name === name)?.type.options.color;
+  assert.strictEqual(colorOf('a.ts'), '#e5534b');
+  assert.strictEqual(colorOf('b.js'), '#e3b341');
+  assert.strictEqual(colorOf('A.java'), '#e3b341');
+  assert.strictEqual(colorOf('c.py'), '#4a90e2');
+  assert.strictEqual(colorOf('d.md'), undefined);
+  const ts = fake.decorated.find((d) => d.doc.uri.name === 'a.ts');
+  assert.strictEqual(ts.ranges[0].end.line, 1);          // reaches the last line
+});
+
+test('the colour follows the file as it grows, and "tint" or "off" can be chosen in settings', () => {
+  const doc = makeDoc('x = 1\n', 'python', 'e.py');
+  const fake = start([doc], { visible: true });
+  doc.text = 'x = 1\ny = 2\nz = 3\n';
+  fake.decorated.length = 0;
+  fake.handlers.change({ document: doc });
+  assert.strictEqual(fake.decorated.at(-1).ranges[0].end.line, 3);
+  const before = fake.decorated.at(-1).type;
+  fake.config.languageColors = 'tint';
+  fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
+  assert.strictEqual(before.disposed, true);              // the old colour is removed
+  assert.match(fake.decorated.at(-1).type.options.backgroundColor, /^rgba\(74, 144, 226, 0\.07\)$/);
+  fake.decorated.length = 0;
+  fake.config.languageColors = 'off';
+  fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
+  assert.strictEqual(fake.decorated.length, 0);
 });

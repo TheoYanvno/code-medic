@@ -1,0 +1,82 @@
+{
+  "Main class": {
+    "prefix": "cm-main",
+    "isFileTemplate": true,
+    "description": "A class with a main method, named after the file",
+    "body": [
+      "public class ${TM_FILENAME_BASE:Main} {",
+      "    public static void main(String[] args) {",
+      "        ${0}",
+      "    }",
+      "}"
+    ]
+  },
+  "Method": {
+    "prefix": "cm-method",
+    "description": "A method with a Javadoc comment",
+    "body": [
+      "/**",
+      " * ${2:What it does.}",
+      " */",
+      "public ${3:String} ${1:name}(${4:String value}) {",
+      "    ${0:return value;}",
+      "}"
+    ]
+  },
+  "Class with constructor": {
+    "prefix": "cm-class",
+    "description": "A class with a private field, constructor and getter",
+    "body": [
+      "public class ${1:Name} {",
+      "    private final ${2:String} ${3:value};",
+      "",
+      "    public ${1:Name}(${2:String} ${3:value}) {",
+      "        this.${3:value} = ${3:value};",
+      "    }",
+      "",
+      "    public ${2:String} get${4:Value}() {",
+      "        return ${3:value};",
+      "    }",
+      "}"
+    ]
+  },
+  "For-each loop": {
+    "prefix": "cm-foreach",
+    "description": "Loop over a list or array",
+    "body": [
+      "for (${1:String} ${2:item} : ${3:items}) {",
+      "    ${0}",
+      "}"
+    ]
+  },
+  "try/catch": {
+    "prefix": "cm-try",
+    "description": "Catch an exception",
+    "body": [
+      "try {",
+      "    ${1}",
+      "} catch (${2:Exception} e) {",
+      "    ${0:throw new RuntimeException(e);}",
+      "}"
+    ]
+  },
+  "ArrayList": {
+    "prefix": "cm-list",
+    "description": "Make a list and add to it",
+    "body": [
+      "List<${1:String}> ${2:names} = new ArrayList<>();",
+      "${2:names}.add(${3:\"first\"});",
+      "$0"
+    ]
+  },
+  "Read input": {
+    "prefix": "cm-scanner",
+    "description": "Read a line typed by the user",
+    "body": [
+      "try (Scanner scanner = new Scanner(System.in)) {",
+      "    String ${1:line} = scanner.nextLine();",
+      "    ${0}",
+      "}"
+    ]
+  }
+}

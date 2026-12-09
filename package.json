@@ -1,7 +1,7 @@
 {
   "name": "balm-of-gilead",
   "displayName": "Balm of Gilead: Code Medic",
-  "description": "Finds common mistakes in JavaScript, TypeScript and Python as you type, explains each one in plain words, and offers two ways to fix it.",
+  "description": "Finds common mistakes in JavaScript, TypeScript and Python as you type, explains each one in plain words, and offers two ways to fix it. Plus starter templates and language colours.",
   "version": "1.0.0",
   "icon": "images/icon.png",
   "publisher": "theoyanvno",
@@ -17,21 +17,28 @@
   },
   "categories": [
     "Linters",
-    "Education"
+    "Education",
+    "Snippets"
   ],
   "keywords": [
     "linter",
     "quick fix",
     "beginner",
     "javascript",
-    "python"
+    "python",
+    "typescript",
+    "colors",
+    "snippets",
+    "templates",
+    "java"
   ],
   "activationEvents": [
     "onLanguage:javascript",
     "onLanguage:javascriptreact",
     "onLanguage:typescript",
     "onLanguage:typescriptreact",
-    "onLanguage:python"
+    "onLanguage:python",
+    "onLanguage:java"
   ],
   "main": "./src/extension.js",
   "contributes": {
@@ -43,6 +50,14 @@
       {
         "command": "codeMedic.fixAll",
         "title": "Code Medic: Fix all safe issues in this file"
+      },
+      {
+        "command": "codeMedic.newFromTemplate",
+        "title": "Code Medic: New file from a template"
+      },
+      {
+        "command": "codeMedic.insertTemplate",
+        "title": "Code Medic: Insert a template"
       }
     ],
     "configuration": {
@@ -91,6 +106,21 @@
             ]
           },
           "description": "Change how a rule shows up, for example { \"loose-equality\": \"error\" }. \"off\" turns it off."
+        },
+        "codeMedic.languageColors": {
+          "type": "string",
+          "default": "text",
+          "enum": [
+            "text",
+            "tint",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Colour all the code by language: red for TypeScript, yellow for JavaScript and Java, blue for Python",
+            "A faint background in the language colour, keeping your theme's syntax colours",
+            "No language colours"
+          ],
+          "description": "Colour each file by its language: red for TypeScript, yellow for JavaScript and Java, blue for Python."
         }
       }
     },
@@ -100,9 +130,40 @@
           "command": "codeMedic.fixAll",
           "group": "1_modification",
           "when": "editorLangId =~ /^(javascript|javascriptreact|typescript|typescriptreact|python)$/"
+        },
+        {
+          "command": "codeMedic.insertTemplate",
+          "group": "1_modification",
+          "when": "editorLangId =~ /^(javascript|javascriptreact|typescript|typescriptreact|python|java)$/"
         }
       ]
-    }
+    },
+    "snippets": [
+      {
+        "language": "javascript",
+        "path": "./snippets/javascript.json"
+      },
+      {
+        "language": "javascriptreact",
+        "path": "./snippets/javascript.json"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/typescript.json"
+      },
+      {
+        "language": "typescriptreact",
+        "path": "./snippets/typescript.json"
+      },
+      {
+        "language": "python",
+        "path": "./snippets/python.json"
+      },
+      {
+        "language": "java",
+        "path": "./snippets/java.json"
+      }
+    ]
   },
   "scripts": {
     "test": "node --test",

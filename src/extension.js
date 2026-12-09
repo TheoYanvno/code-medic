@@ -5,6 +5,8 @@ const vscode = require('vscode');
 const { analyze, LANGUAGES } = require('./engine');
 const { quickFixes, explain, findIssue, planFixAll, statusText } = require('./fixes');
 require('./rules');                       // loads every rule set
+const { languageDecoration } = require('./colors');
+const { templatesFor, fileTemplates } = require('./templates');
 
 const SEVERITY = {
   error: vscode.DiagnosticSeverity.Error,
@@ -29,6 +31,7 @@ function settings() {
     enabled: cfg.get('enable', true),
     disabled: cfg.get('disabledRules', []),
     severity: cfg.get('severity', {}),
+    colors: cfg.get('languageColors', 'text'),
   };
 }
 
@@ -62,6 +65,26 @@ function activate(context) {
   const checkSoon = (doc) => {
     clearTimeout(timers.get(doc.uri.toString()));
     timers.set(doc.uri.toString(), setTimeout(() => check(doc), 300));
+  };
+
+  // Language colours: one decoration type per language, made when first needed and remade when the setting changes.
+  const decorations = new Map();          // languageId -> TextEditorDecorationType (or null for none)
+  const colorEditor = (editor) => {
+    const id = editor.document.languageId;
+    if (!decorations.has(id)) {
+      const look = languageDecoration(id, options.colors);
+      decorations.set(id, look && vscode.window.createTextEditorDecorationType(look));
+    }
+    const type = decorations.get(id);
+    if (!type) return;
+    const last = Math.max(editor.document.lineCount - 1, 0);
+    editor.setDecorations(type, [new vscode.Range(0, 0, last, 0)]);
+  };
+  const colorAll = () => vscode.window.visibleTextEditors.forEach(colorEditor);
+  const resetColors = () => {
+    for (const type of decorations.values()) type?.dispose();
+    decorations.clear();
+    colorAll();
   };
 
   const fixProvider = {
@@ -111,9 +134,11 @@ function activate(context) {
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration('codeMedic')) return;
+      const colorsChanged = settings().colors !== options.colors;
       options = settings();
       vscode.workspace.textDocuments.forEach(check);   // apply new settings right away
       showStatus();
+      if (colorsChanged) resetColors();
     }),
     vscode.commands.registerCommand('codeMedic.checkFile', () => {
       const editor = vscode.window.activeTextEditor;
@@ -138,10 +163,38 @@ function activate(context) {
       const left = plan.left ? ` ${plan.left} left that ${plan.left === 1 ? 'needs' : 'need'} your choice (use the light bulb).` : '';
       vscode.window.showInformationMessage(`Code Medic fixed ${plan.fixed} ${plan.fixed === 1 ? 'issue' : 'issues'}.${left}`);
     }),
+    // Templates: start a new file from one, or insert one where the cursor is.
+    vscode.commands.registerCommand('codeMedic.newFromTemplate', async () => {
+      const pick = await vscode.window.showQuickPick(
+        fileTemplates().map((t) => ({ label: `${t.languageName}: ${t.name}`, description: t.prefix, detail: t.description, t })),
+        { placeHolder: 'Start a new file from a template' });
+      if (!pick) return;
+      const doc = await vscode.workspace.openTextDocument({ language: pick.t.language });
+      const editor = await vscode.window.showTextDocument(doc);
+      await editor.insertSnippet(new vscode.SnippetString(pick.t.body));
+    }),
+    vscode.commands.registerCommand('codeMedic.insertTemplate', async () => {
+      const editor = vscode.window.activeTextEditor;
+      const list = editor ? templatesFor(editor.document.languageId) : [];
+      if (!list.length) {
+        vscode.window.showInformationMessage('Code Medic has templates for JavaScript, TypeScript, Python and Java files.');
+        return;
+      }
+      const pick = await vscode.window.showQuickPick(
+        list.map((t) => ({ label: t.name, description: t.prefix, detail: t.description, t })),
+        { placeHolder: 'Insert a template (or type its prefix, like cm-function, in the editor)' });
+      if (pick) await editor.insertSnippet(new vscode.SnippetString(pick.t.body));
+    }),
     status,
     vscode.window.onDidChangeActiveTextEditor(showStatus),
+    vscode.window.onDidChangeVisibleTextEditors(colorAll),
+    vscode.workspace.onDidChangeTextDocument((e) => {   // keep the colour reaching the last line as the file grows
+      vscode.window.visibleTextEditors.filter((ed) => ed.document === e.document).forEach(colorEditor);
+    }),
+    { dispose: () => decorations.forEach((type) => type?.dispose()) },
   );
   vscode.workspace.textDocuments.forEach(check);
+  colorAll();
 }
 
 function deactivate() {}

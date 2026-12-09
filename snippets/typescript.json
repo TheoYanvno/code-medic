@@ -1,0 +1,83 @@
+{
+  "TypeScript module": {
+    "prefix": "cm-module",
+    "isFileTemplate": true,
+    "description": "A TypeScript module with a typed, exported function",
+    "body": [
+      "/** ${1:What this module does.} */",
+      "",
+      "export interface ${2:Options} {",
+      "  ${3:name}: ${4:string};",
+      "}",
+      "",
+      "export function ${5:run}(options: ${2:Options}): ${6:void} {",
+      "  ${0}",
+      "}"
+    ]
+  },
+  "Interface": {
+    "prefix": "cm-interface",
+    "description": "An interface",
+    "body": [
+      "interface ${1:User} {",
+      "  ${2:id}: ${3:number};",
+      "  ${4:name}: ${5:string};",
+      "  ${6:email}?: ${7:string};",
+      "}",
+      "$0"
+    ]
+  },
+  "Typed function": {
+    "prefix": "cm-function",
+    "description": "A function with typed parameters and return value",
+    "body": [
+      "function ${1:name}(${2:value}: ${3:string}): ${4:string} {",
+      "  ${0:return ${2:value};}",
+      "}"
+    ]
+  },
+  "Typed fetch": {
+    "prefix": "cm-fetch",
+    "description": "Fetch JSON and give it a type",
+    "body": [
+      "async function ${1:getItems}(): Promise<${2:Item}[]> {",
+      "  const response = await fetch(${3:'https://api.example.com/items'});",
+      "  if (!response.ok) throw new Error(`Request failed: \\${response.status}`);",
+      "  return (await response.json()) as ${2:Item}[];",
+      "}",
+      "$0"
+    ]
+  },
+  "Class": {
+    "prefix": "cm-class",
+    "description": "A class with typed fields and a constructor",
+    "body": [
+      "class ${1:Name} {",
+      "  constructor(private readonly ${2:value}: ${3:string}) {}",
+      "",
+      "  ${4:describe}(): string {",
+      "    return `${1:Name}: \\${this.${2:value}}`;",
+      "  }",
+      "}",
+      "$0"
+    ]
+  },
+  "Type guard": {
+    "prefix": "cm-guard",
+    "description": "A function that narrows unknown to a type",
+    "body": [
+      "function is${1:User}(value: unknown): value is ${1:User} {",
+      "  return typeof value === 'object' && value !== null && '${2:id}' in value;",
+      "}",
+      "$0"
+    ]
+  },
+  "Union of string values": {
+    "prefix": "cm-union",
+    "description": "A type that allows only certain strings",
+    "body": [
+      "type ${1:Status} = '${2:active}' | '${3:paused}' | '${4:done}';",
+      "$0"
+    ]
+  }
+}
