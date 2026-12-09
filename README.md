@@ -6,7 +6,7 @@ A VS Code extension that finds common mistakes in JavaScript, TypeScript and Pyt
 
 ## Install
 
-Once it's on the Marketplace: open the Extensions view in VS Code (Ctrl+Shift+X), search for **Code Medic**, and click Install. Until then, install the `.vsix` file as shown under [Package it](#package-it). Needs VS Code 1.85 or later; works on Windows, macOS and Linux.
+Once it's on the Marketplace: open the Extensions view in VS Code (Ctrl+Shift+X), search for **Balm of Gilead** or **Code Medic**, and click Install. Until then, install the `.vsix` file as shown under [Package it](#package-it). Needs VS Code 1.85 or later; works on Windows, macOS and Linux.
 
 ## How it works
 
@@ -65,8 +65,8 @@ To try the extension, open this folder in VS Code and press F5 (Run Extension). 
 ## Package it
 
 ```bash
-npm run package              # uses @vscode/vsce to build code-medic-fixes-1.0.0.vsix
-code --install-extension code-medic-fixes-1.0.0.vsix
+npm run package              # uses @vscode/vsce to build balm-of-gilead-1.0.0.vsix
+code --install-extension balm-of-gilead-1.0.0.vsix
 ```
 
 `.vscodeignore` keeps the tests and examples out of the package, so only `src/`, the README, the changelog and the license ship.
@@ -75,7 +75,7 @@ code --install-extension code-medic-fixes-1.0.0.vsix
 
 1. Create a publisher at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage) with the ID `theoyanvno` (the `publisher` in `package.json`; change it there if you pick another).
 2. Either upload the `.vsix` from `npm run package` on that page (**New extension → Visual Studio Code**), or create a Personal Access Token in Azure DevOps with the **Marketplace (Manage)** scope, then run `npx @vscode/vsce login theoyanvno` and `npm run publish`.
-3. The extension's Marketplace name is `code-medic-fixes` (`code-medic` was already taken), so its page is `theoyanvno.code-medic-fixes`; it still shows as **Code Medic**.
+3. On the Marketplace it's called **Balm of Gilead: Code Medic** (ID `balm-of-gilead`, page `theoyanvno.balm-of-gilead`), since "Code Medic" was taken. The name comes from Jeremiah 8:22: "Is there no balm in Gilead? Is there no physician there?"
 4. Later versions: raise `version` in `package.json`, add a changelog entry, and publish again.
 
 ## Credits
