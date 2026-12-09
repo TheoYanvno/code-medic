@@ -65,8 +65,8 @@ To try the extension, open this folder in VS Code and press F5 (Run Extension). 
 ## Package it
 
 ```bash
-npm run package              # uses @vscode/vsce to build code-medic-1.0.0.vsix
-code --install-extension code-medic-1.0.0.vsix
+npm run package              # uses @vscode/vsce to build code-medic-fixes-1.0.0.vsix
+code --install-extension code-medic-fixes-1.0.0.vsix
 ```
 
 `.vscodeignore` keeps the tests and examples out of the package, so only `src/`, the README, the changelog and the license ship.
@@ -75,7 +75,8 @@ code --install-extension code-medic-1.0.0.vsix
 
 1. Create a publisher at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage) with the ID `theoyanvno` (the `publisher` in `package.json`; change it there if you pick another).
 2. Either upload the `.vsix` from `npm run package` on that page (**New extension → Visual Studio Code**), or create a Personal Access Token in Azure DevOps with the **Marketplace (Manage)** scope, then run `npx @vscode/vsce login theoyanvno` and `npm run publish`.
-3. Later versions: raise `version` in `package.json`, add a changelog entry, and publish again.
+3. The extension's Marketplace name is `code-medic-fixes` (`code-medic` was already taken), so its page is `theoyanvno.code-medic-fixes`; it still shows as **Code Medic**.
+4. Later versions: raise `version` in `package.json`, add a changelog entry, and publish again.
 
 ## Credits
 
