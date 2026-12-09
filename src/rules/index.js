@@ -5,3 +5,4 @@ require('./typescript');
 require('./python');
 require('./flow');
 require('./unused');
+require('./web');

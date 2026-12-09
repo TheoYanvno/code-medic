@@ -3,8 +3,12 @@
 ## 1.0.0
 
 - First Marketplace release
+- HTML and CSS: four new rules (`img-alt`, `html-lang`, `important`, `zero-unit`), for 19 in all
+- Language colours: every language its own colour (red TypeScript, yellow JavaScript, blue Python, brown Java, orange HTML, purple CSS)
+- 42 templates for JavaScript, TypeScript, Python, Java, HTML and CSS, as snippets and through two commands
+- Live view: HTML and CSS drawn as you type, and JavaScript, TypeScript, Python and Java files run with their output shown
 - Fixed: setting a rule's severity to `error` showed it as a warning
-- Tests for the VS Code side (diagnostics, Quick Fixes, hovers, Fix All, settings and the status bar), 72 tests in all
+- Tests for the VS Code side (diagnostics, Quick Fixes, hovers, Fix All, settings and the status bar), 97 tests in all
 - Windows line endings checked the same as Unix ones
 - Tests run on Windows and Linux with Node 18, 20 and 22 on every push
 

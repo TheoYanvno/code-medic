@@ -1,8 +1,8 @@
 # 🩺 Code Medic
 
-A VS Code extension that finds common mistakes in JavaScript, TypeScript and Python as you type, explains each one in plain words, and offers **two** ways to fix it from the Quick Fix menu (the light bulb, or Ctrl+.).
+A VS Code extension that finds common mistakes in JavaScript, TypeScript, Python, HTML and CSS as you type, explains each one in plain words, and offers **two** ways to fix it from the Quick Fix menu (the light bulb, or Ctrl+.). It also colours each file by its language, gives you starter templates, and shows a live view of what your code makes.
 
-**Status:** version 1.0.0, ready for the VS Code Marketplace. 15 rules across JavaScript, TypeScript and Python, two Quick Fixes per issue, hover explanations, settings, Fix All and a status bar count. See the [changelog](CHANGELOG.md).
+**Status:** version 1.0.0, ready for the VS Code Marketplace. 19 rules across JavaScript, TypeScript, Python, HTML and CSS, two Quick Fixes per issue, hover explanations, settings, Fix All, a status bar count, language colours, 42 templates and a live view. See the [changelog](CHANGELOG.md).
 
 ## Install
 
@@ -14,13 +14,37 @@ Once it's on the Marketplace: open the Extensions view in VS Code (Ctrl+Shift+X)
 - Before any rule runs, each line is **masked**: the inside of strings and comments is replaced with spaces, keeping every column in place. A rule can then search for `==` or `print(` without ever matching text in a string or a comment.
 - `src/extension.js` runs the engine when a file opens and again 300 ms after you stop typing, and shows the results as diagnostics (squiggles and the Problems panel).
 - Each issue offers **two Quick Fixes** in the light-bulb menu (Ctrl+.), the safer one first, and hovering over it explains what's wrong and why it matters.
-- **Fix all safe issues** (Command Palette or right-click) applies the first fix for every issue where it can't change what working code does: `==`, `None` comparisons, `is` with a literal, bare `except`, `debugger` and `!`. Issues that need your choice (`const` or `let`?) are left for the light bulb. One Ctrl+Z undoes it.
+- **Fix all safe issues** (Command Palette or right-click) applies the first fix for every issue where it can't change what working code does: `==`, `None` comparisons, `is` with a literal, bare `except`, `debugger`, `!` and `0px`. Issues that need your choice (`const` or `let`?) are left for the light bulb. One Ctrl+Z undoes it.
 - The status bar shows how many issues the current file has; click it to open the Problems panel.
 - A `console.log` or `debugger` that shares a line with other code is removed on its own, so `if (x) { debugger; }` keeps its `if`.
 - Strings and comments that span lines (template literals, block comments, Python docstrings) are masked too.
 - Code after a `return`, `throw`, `raise`, `break` or `continue` at the same level is flagged once for the whole block, and removing or commenting it out takes the whole block. A `return` that continues onto the next lines, the next `case` or `else`, and hoisted JavaScript functions are left alone.
 - A variable inside a function that's given a value and never read anywhere in the file is flagged. If its value is a call (`const res = await save(user)`), the fix keeps the call and drops the name, so nothing stops running. Top-level names (another file may import them), class attributes, Python keyword arguments and names starting with `_` are left alone.
 - Add `code-medic-ignore` in a comment at the end of a line to skip it.
+
+## Language colours
+
+Every language has its own colour, so you can tell at a glance what you're editing: **red** TypeScript, **yellow** JavaScript, **blue** Python, **brown** Java, **orange** HTML and **purple** CSS. By default the code itself takes the colour; set `codeMedic.languageColors` to `tint` for a faint background that keeps your theme's syntax colours, or `off`.
+
+## Templates
+
+42 starter templates, 7 each for JavaScript, TypeScript, Python, Java, HTML and CSS: a script with a main function, functions and classes, fetching JSON, reading a file, try/catch, a web page, a form, a navigation bar, a starter stylesheet, a flexbox centre, a grid, dark mode and more.
+
+- Type `cm-` in a file to see the templates for its language as snippets (`cm-script`, `cm-class`, `cm-page`, `cm-grid`...).
+- **Code Medic: New file from a template** starts a new file from a whole-file template (a Node script, a TypeScript module, a Python script or command-line tool, a Java main class, a web page or a stylesheet).
+- **Code Medic: Insert a template** (Command Palette or right-click) lists the templates for the file you're in.
+
+Every template passes Code Medic's own rules, and the whole-file ones are checked to compile.
+
+## Live view
+
+**Code Medic: Open live view** (or the preview button at the top right of the editor) opens a panel beside your code:
+
+- **HTML:** the page, redrawn as you type, with its local stylesheets.
+- **CSS:** the open page that uses the stylesheet, or a sample page, restyled as you type.
+- **JavaScript, TypeScript, Python, Java:** the file is run and what it prints is shown, each time you save (or as you pause typing, with `codeMedic.liveView.runWhileTyping`). **Run again** reruns it. A run that takes over 10 seconds is stopped. Running needs Node (TypeScript needs Node 22.6 or later), Python or Java 11+ installed.
+
+The live view follows whichever supported file you switch to.
 
 ## Rules so far
 
@@ -41,6 +65,10 @@ Once it's on the Marketplace: open the Extensions view in VS Code (Ctrl+Shift+X)
 | `unused-variable` | JS/TS/Python | Remove the line, or keep the call and drop the name | Rename to `_name` (or mark as intended) |
 | `bool-comparison` | Python | `is True` / `is False` | Mark as intended |
 | `is-literal` | Python | `is "x"` becomes `==`, `is not 0` becomes `!=` | Mark as intended |
+| `img-alt` | HTML | Add `alt="..."` | Add `alt=""` (decorative) |
+| `html-lang` | HTML | Add `lang="en"` | Mark as intended |
+| `important` | CSS | Remove `!important` | Mark as intended |
+| `zero-unit` | CSS | `0px` becomes `0` | Mark as intended |
 
 ## Settings
 
@@ -49,13 +77,15 @@ Once it's on the Marketplace: open the Extensions view in VS Code (Ctrl+Shift+X)
 | `codeMedic.enable` | `true` | Check files as you type |
 | `codeMedic.disabledRules` | `[]` | Rules to turn off, e.g. `["no-var"]` |
 | `codeMedic.severity` | `{}` | Change a rule's level: `error`, `warning`, `info` or `off`, e.g. `{ "loose-equality": "error" }` |
+| `codeMedic.languageColors` | `text` | `text` colours the code by language, `tint` adds a faint background instead, `off` turns colours off |
+| `codeMedic.liveView.runWhileTyping` | `false` | Run files in the live view as you pause typing, not only on save |
 
 Changes apply right away to every open file.
 
 ## Run it
 
 ```bash
-npm test                     # 72 tests, no VS Code needed
+npm test                     # 97 tests, no VS Code needed
 ```
 
 The tests cover the engine, every rule and fix, and the VS Code side, which runs against a small stand-in for the `vscode` module. GitHub Actions runs them on Windows and Linux with Node 18, 20 and 22 on every push.

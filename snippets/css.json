@@ -1,0 +1,118 @@
+{
+  "Starter stylesheet": {
+    "prefix": "cm-stylesheet",
+    "isFileTemplate": true,
+    "description": "A clean starting stylesheet with colour variables",
+    "body": [
+      ":root {",
+      "  --text: ${1:#1f2328};",
+      "  --background: ${2:#ffffff};",
+      "  --accent: ${3:#0969da};",
+      "}",
+      "",
+      "*, *::before, *::after {",
+      "  box-sizing: border-box;",
+      "}",
+      "",
+      "body {",
+      "  margin: 0;",
+      "  font-family: system-ui, sans-serif;",
+      "  line-height: 1.5;",
+      "  color: var(--text);",
+      "  background: var(--background);",
+      "}",
+      "",
+      "a {",
+      "  color: var(--accent);",
+      "}",
+      "$0"
+    ]
+  },
+  "Center with flexbox": {
+    "prefix": "cm-center",
+    "description": "Center something inside its container",
+    "body": [
+      ".${1:center} {",
+      "  display: flex;",
+      "  align-items: center;",
+      "  justify-content: center;",
+      "}",
+      "$0"
+    ]
+  },
+  "Grid of cards": {
+    "prefix": "cm-grid",
+    "description": "A responsive grid that fits as many columns as there is room for",
+    "body": [
+      ".${1:grid} {",
+      "  display: grid;",
+      "  grid-template-columns: repeat(auto-fill, minmax(${2:200px}, 1fr));",
+      "  gap: ${3:1rem};",
+      "}",
+      "$0"
+    ]
+  },
+  "Phone-size layout": {
+    "prefix": "cm-media",
+    "description": "Styles for small screens",
+    "body": [
+      "@media (max-width: ${1:600px}) {",
+      "  ${2:.sidebar} {",
+      "    ${0:display: none;}",
+      "  }",
+      "}"
+    ]
+  },
+  "Button": {
+    "prefix": "cm-button",
+    "description": "A button with hover and focus styles",
+    "body": [
+      ".${1:button} {",
+      "  padding: 0.5rem 1rem;",
+      "  border: 0;",
+      "  border-radius: 6px;",
+      "  background: ${2:#0969da};",
+      "  color: #fff;",
+      "  cursor: pointer;",
+      "}",
+      "",
+      ".${1:button}:hover {",
+      "  filter: brightness(1.1);",
+      "}",
+      "",
+      ".${1:button}:focus-visible {",
+      "  outline: 2px solid ${2:#0969da};",
+      "  outline-offset: 2px;",
+      "}",
+      "$0"
+    ]
+  },
+  "Dark mode": {
+    "prefix": "cm-dark",
+    "description": "Switch colour variables when the system is in dark mode",
+    "body": [
+      "@media (prefers-color-scheme: dark) {",
+      "  :root {",
+      "    --text: ${1:#e6edf3};",
+      "    --background: ${2:#0d1117};",
+      "  }",
+      "}",
+      "$0"
+    ]
+  },
+  "Fade-in animation": {
+    "prefix": "cm-fade",
+    "description": "A keyframe animation that fades something in",
+    "body": [
+      "@keyframes ${1:fade-in} {",
+      "  from { opacity: 0; }",
+      "  to { opacity: 1; }",
+      "}",
+      "",
+      ".${2:fade} {",
+      "  animation: ${1:fade-in} ${3:0.4s} ease-out;",
+      "}",
+      "$0"
+    ]
+  }
+}

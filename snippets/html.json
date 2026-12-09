@@ -1,0 +1,100 @@
+{
+  "Web page": {
+    "prefix": "cm-page",
+    "isFileTemplate": true,
+    "description": "A complete HTML page with a stylesheet link",
+    "body": [
+      "<!doctype html>",
+      "<html lang=\"${1:en}\">",
+      "<head>",
+      "  <meta charset=\"utf-8\">",
+      "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "  <title>${2:My page}</title>",
+      "  <link rel=\"stylesheet\" href=\"${3:style.css}\">",
+      "</head>",
+      "<body>",
+      "  <h1>${2:My page}</h1>",
+      "  ${0}",
+      "</body>",
+      "</html>"
+    ]
+  },
+  "Navigation bar": {
+    "prefix": "cm-nav",
+    "description": "A navigation bar with links",
+    "body": [
+      "<nav>",
+      "  <a href=\"${1:index.html}\">${2:Home}</a>",
+      "  <a href=\"${3:about.html}\">${4:About}</a>",
+      "  <a href=\"${5:contact.html}\">${6:Contact}</a>",
+      "</nav>",
+      "$0"
+    ]
+  },
+  "Form": {
+    "prefix": "cm-form",
+    "description": "A form with labelled fields and a button",
+    "body": [
+      "<form action=\"${1:/submit}\" method=\"${2:post}\">",
+      "  <label for=\"${3:name}\">${4:Name}</label>",
+      "  <input id=\"${3:name}\" name=\"${3:name}\" type=\"text\" required>",
+      "  <label for=\"${5:email}\">${6:Email}</label>",
+      "  <input id=\"${5:email}\" name=\"${5:email}\" type=\"email\" required>",
+      "  <button type=\"submit\">${7:Send}</button>",
+      "</form>",
+      "$0"
+    ]
+  },
+  "Image with description": {
+    "prefix": "cm-img",
+    "description": "An image with alt text and a caption",
+    "body": [
+      "<figure>",
+      "  <img src=\"${1:photo.jpg}\" alt=\"${2:Describe the image}\" width=\"${3:600}\">",
+      "  <figcaption>${4:Caption}</figcaption>",
+      "</figure>",
+      "$0"
+    ]
+  },
+  "Table": {
+    "prefix": "cm-table",
+    "description": "A table with a header row",
+    "body": [
+      "<table>",
+      "  <thead>",
+      "    <tr><th>${1:Name}</th><th>${2:Value}</th></tr>",
+      "  </thead>",
+      "  <tbody>",
+      "    <tr><td>${3:First}</td><td>${4:1}</td></tr>",
+      "  </tbody>",
+      "</table>",
+      "$0"
+    ]
+  },
+  "List": {
+    "prefix": "cm-list",
+    "description": "A bulleted list",
+    "body": [
+      "<ul>",
+      "  <li>${1:First}</li>",
+      "  <li>${2:Second}</li>",
+      "  <li>${3:Third}</li>",
+      "</ul>",
+      "$0"
+    ]
+  },
+  "Button that runs a script": {
+    "prefix": "cm-button",
+    "description": "A button wired to a small script",
+    "body": [
+      "<button id=\"${1:greet}\" type=\"button\">${2:Click me}</button>",
+      "<p id=\"${3:output}\"></p>",
+      "<script>",
+      "  document.getElementById('${1:greet}').addEventListener('click', () => {",
+      "    document.getElementById('${3:output}').textContent = '${4:Hello!}';",
+      "  });",
+      "</script>",
+      "$0"
+    ]
+  }
+}

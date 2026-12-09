@@ -1,7 +1,7 @@
 {
   "name": "balm-of-gilead",
   "displayName": "Balm of Gilead: Code Medic",
-  "description": "Finds common mistakes in JavaScript, TypeScript and Python as you type, explains each one in plain words, and offers two ways to fix it. Plus starter templates and language colours.",
+  "description": "Finds common mistakes in JavaScript, TypeScript, Python, HTML and CSS as you type, explains each one in plain words, and offers two ways to fix it. Plus starter templates, language colours and a live view of what your code makes.",
   "version": "1.0.0",
   "icon": "images/icon.png",
   "publisher": "theoyanvno",
@@ -30,7 +30,9 @@
     "colors",
     "snippets",
     "templates",
-    "java"
+    "java",
+    "html",
+    "css"
   ],
   "activationEvents": [
     "onLanguage:javascript",
@@ -38,7 +40,9 @@
     "onLanguage:typescript",
     "onLanguage:typescriptreact",
     "onLanguage:python",
-    "onLanguage:java"
+    "onLanguage:java",
+    "onLanguage:html",
+    "onLanguage:css"
   ],
   "main": "./src/extension.js",
   "contributes": {
@@ -58,6 +62,11 @@
       {
         "command": "codeMedic.insertTemplate",
         "title": "Code Medic: Insert a template"
+      },
+      {
+        "command": "codeMedic.openLiveView",
+        "title": "Code Medic: Open live view",
+        "icon": "$(open-preview)"
       }
     ],
     "configuration": {
@@ -88,7 +97,11 @@
               "bool-comparison",
               "is-literal",
               "unreachable-code",
-              "unused-variable"
+              "unused-variable",
+              "img-alt",
+              "html-lang",
+              "important",
+              "zero-unit"
             ]
           },
           "description": "Rules to turn off, for example [\"no-var\"]."
@@ -116,11 +129,16 @@
             "off"
           ],
           "enumDescriptions": [
-            "Colour all the code by language: red for TypeScript, yellow for JavaScript and Java, blue for Python",
+            "Colour all the code by language: red TypeScript, yellow JavaScript, blue Python, brown Java, orange HTML, purple CSS",
             "A faint background in the language colour, keeping your theme's syntax colours",
             "No language colours"
           ],
-          "description": "Colour each file by its language: red for TypeScript, yellow for JavaScript and Java, blue for Python."
+          "description": "Colour each file by its language: red TypeScript, yellow JavaScript, blue Python, brown Java, orange HTML, purple CSS."
+        },
+        "codeMedic.liveView.runWhileTyping": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run the file in the live view each time you pause typing, not only when you save. HTML and CSS always update as you type."
         }
       }
     },
@@ -129,12 +147,19 @@
         {
           "command": "codeMedic.fixAll",
           "group": "1_modification",
-          "when": "editorLangId =~ /^(javascript|javascriptreact|typescript|typescriptreact|python)$/"
+          "when": "editorLangId =~ /^(javascript|javascriptreact|typescript|typescriptreact|python|html|css)$/"
         },
         {
           "command": "codeMedic.insertTemplate",
           "group": "1_modification",
-          "when": "editorLangId =~ /^(javascript|javascriptreact|typescript|typescriptreact|python|java)$/"
+          "when": "editorLangId =~ /^(javascript|javascriptreact|typescript|typescriptreact|python|java|html|css)$/"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "codeMedic.openLiveView",
+          "group": "navigation",
+          "when": "editorLangId =~ /^(javascript|typescript|python|java|html|css)$/"
         }
       ]
     },
@@ -162,6 +187,14 @@
       {
         "language": "java",
         "path": "./snippets/java.json"
+      },
+      {
+        "language": "html",
+        "path": "./snippets/html.json"
+      },
+      {
+        "language": "css",
+        "path": "./snippets/css.json"
       }
     ]
   },

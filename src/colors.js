@@ -1,12 +1,18 @@
 'use strict';
-// Language colours: each file is tinted by its language so you can tell at a glance what you're editing —
-// red for TypeScript, yellow for JavaScript and Java, blue for Python. Kept free of VS Code so it can be tested.
+// Language colours: each file is coloured by its language, every language its own, so you can tell at a glance
+// what you're editing. Kept free of VS Code so it can be tested.
 
 const COLORS = {
-  typescript: '#e5534b', typescriptreact: '#e5534b',
-  javascript: '#e3b341', javascriptreact: '#e3b341', java: '#e3b341',
-  python: '#4a90e2',
+  typescript: '#e5534b', typescriptreact: '#e5534b',   // red
+  javascript: '#e3b341', javascriptreact: '#e3b341',   // yellow
+  python: '#4a90e2',                                    // blue
+  java: '#b07219',                                      // brown
+  html: '#f0883e',                                      // orange
+  css: '#a371f7',                                       // purple
 };
+
+/** The colour names, for the settings and the README. */
+const COLOR_NAMES = { typescript: 'red', javascript: 'yellow', python: 'blue', java: 'brown', html: 'orange', css: 'purple' };
 
 const MODES = ['tint', 'text', 'off'];
 
@@ -30,4 +36,4 @@ function languageDecoration(languageId, mode = 'tint') {
   return { backgroundColor: rgba(color, 0.07), isWholeLine: true, ...ruler };
 }
 
-module.exports = { COLORS, MODES, rgba, languageDecoration };
+module.exports = { COLORS, COLOR_NAMES, MODES, rgba, languageDecoration };

@@ -1,12 +1,12 @@
 'use strict';
-// Templates: ready-made code for JavaScript, TypeScript, Python and Java. They live in snippets/*.json, so they
+// Templates: ready-made code for JavaScript, TypeScript, Python, Java, HTML and CSS. They live in snippets/*.json, so they
 // work as snippets (type a prefix like cm-script) and through the "New file from a template" and "Insert a
 // template" commands. Kept free of VS Code so it can be tested.
 const path = require('node:path');
 const fs = require('node:fs');
 
-const FILES = { javascript: 'javascript', javascriptreact: 'javascript', typescript: 'typescript', typescriptreact: 'typescript', python: 'python', java: 'java' };
-const NAMES = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', java: 'Java' };
+const FILES = { javascript: 'javascript', javascriptreact: 'javascript', typescript: 'typescript', typescriptreact: 'typescript', python: 'python', java: 'java', html: 'html', css: 'css' };
+const NAMES = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', java: 'Java', html: 'HTML', css: 'CSS' };
 const cache = {};
 
 /** The templates for a language: [{ name, prefix, description, body, file }], or [] if it has none. */

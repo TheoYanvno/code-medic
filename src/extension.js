@@ -7,6 +7,12 @@ const { quickFixes, explain, findIssue, planFixAll, statusText } = require('./fi
 require('./rules');                       // loads every rule set
 const { languageDecoration } = require('./colors');
 const { templatesFor, fileTemplates } = require('./templates');
+const { COLORS } = require('./colors');
+const { runnerFor, runFile, pageHtml, withStyles, linksTo, SAMPLE_PAGE, EXTENSIONS } = require('./liveview');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
 
 const SEVERITY = {
   error: vscode.DiagnosticSeverity.Error,
@@ -32,6 +38,7 @@ function settings() {
     disabled: cfg.get('disabledRules', []),
     severity: cfg.get('severity', {}),
     colors: cfg.get('languageColors', 'text'),
+    runWhileTyping: cfg.get('liveView.runWhileTyping', false),
   };
 }
 
@@ -86,6 +93,55 @@ function activate(context) {
     decorations.clear();
     colorAll();
   };
+
+  // Live view: a panel beside the editor showing what the file in front of you makes.
+  const live = { panel: null, doc: null, generation: 0, timer: null };
+  const isPage = (doc) => doc.languageId === 'html' || doc.languageId === 'css';
+  const canShow = (doc) => doc && (isPage(doc) || runnerFor(doc.languageId, 'x'));
+  const dirOf = (doc) => (doc.fileName && !doc.isUntitled ? path.dirname(doc.fileName) : undefined);
+  const openText = (file) => vscode.workspace.textDocuments.find((d) => d.fileName && path.resolve(d.fileName) === file)?.getText();
+  /** The page to draw: an HTML file with its stylesheets, or a CSS file on the open page that uses it (or a sample page). */
+  const pageFor = (doc) => {
+    if (doc.languageId === 'html') return withStyles(doc.getText(), dirOf(doc), openText);
+    const page = doc.fileName && vscode.workspace.textDocuments.find((d) => d.languageId === 'html' && linksTo(d.getText(), dirOf(d), doc.fileName));
+    if (page) return withStyles(page.getText(), dirOf(page), openText);
+    return SAMPLE_PAGE.replace('</head>', `<style>${doc.getText()}</style></head>`);
+  };
+  const draw = (fields) => {
+    if (!live.panel || !live.doc) return;
+    const doc = live.doc;
+    live.panel.title = `Live view: ${path.basename(doc.fileName || doc.uri.name || 'Untitled')}`;
+    live.panel.webview.html = pageHtml({
+      title: path.basename(doc.fileName || 'Untitled'), languageId: doc.languageId,
+      color: COLORS[doc.languageId] || '#888888', issues: (issuesByDoc.get(doc.uri.toString()) || []).length,
+      nonce: crypto.randomBytes(12).toString('hex'), ...fields,
+    });
+  };
+  /** Runs the live view's file: the saved file itself, or a copy of the text when it's unsaved or edited. */
+  const runLive = async () => {
+    const doc = live.doc;
+    if (!doc) return;
+    if (isPage(doc)) { draw({ html: pageFor(doc) }); return; }
+    const generation = ++live.generation;
+    let file = doc.fileName;
+    let cwd = file ? path.dirname(file) : os.tmpdir();
+    if (doc.isUntitled || doc.isDirty || !file) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-medic-live-'));
+      file = path.join(dir, doc.languageId === 'java' ? 'Main.java' : `main${EXTENSIONS[doc.languageId]}`);
+      fs.writeFileSync(file, doc.getText());
+      if (doc.isUntitled || !doc.fileName) cwd = dir;
+    }
+    draw({ running: true });
+    const result = await runFile(runnerFor(doc.languageId, file), { cwd });
+    if (generation === live.generation && live.doc === doc) draw({ result });
+  };
+  const showLive = (doc) => {
+    live.doc = doc;
+    if (isPage(doc)) draw({ html: pageFor(doc) });
+    else if (doc.isUntitled || doc.isDirty) draw({ message: 'Save the file (Ctrl+S) to run it, or click Run again.' });
+    else runLive();
+  };
+  const liveSoon = (ms) => { clearTimeout(live.timer); live.timer = setTimeout(runLive, ms); };
 
   const fixProvider = {
     provideCodeActions(doc, _range, ctx) {
@@ -177,7 +233,7 @@ function activate(context) {
       const editor = vscode.window.activeTextEditor;
       const list = editor ? templatesFor(editor.document.languageId) : [];
       if (!list.length) {
-        vscode.window.showInformationMessage('Code Medic has templates for JavaScript, TypeScript, Python and Java files.');
+        vscode.window.showInformationMessage('Code Medic has templates for JavaScript, TypeScript, Python, Java, HTML and CSS files.');
         return;
       }
       const pick = await vscode.window.showQuickPick(
@@ -185,6 +241,32 @@ function activate(context) {
         { placeHolder: 'Insert a template (or type its prefix, like cm-function, in the editor)' });
       if (pick) await editor.insertSnippet(new vscode.SnippetString(pick.t.body));
     }),
+    vscode.commands.registerCommand('codeMedic.openLiveView', () => {
+      const doc = vscode.window.activeTextEditor?.document;
+      if (!canShow(doc)) {
+        vscode.window.showInformationMessage('The live view shows HTML pages and CSS, and runs JavaScript, TypeScript, Python and Java files.');
+        return;
+      }
+      if (!live.panel) {
+        live.panel = vscode.window.createWebviewPanel('codeMedicLive', 'Live view', vscode.ViewColumn.Beside,
+          { enableScripts: true, retainContextWhenHidden: true });
+        live.panel.webview.onDidReceiveMessage((m) => { if (m?.type === 'run') runLive(); });
+        live.panel.onDidDispose(() => { live.panel = null; live.doc = null; clearTimeout(live.timer); });
+      } else {
+        live.panel.reveal(vscode.ViewColumn.Beside, true);
+      }
+      showLive(doc);
+    }),
+    vscode.window.onDidChangeActiveTextEditor((editor) => {   // the live view follows the file you switch to
+      if (live.panel && canShow(editor?.document) && editor.document !== live.doc) showLive(editor.document);
+    }),
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      if (!live.panel || !live.doc) return;
+      if (isPage(live.doc) && isPage(e.document)) { liveSoon(300); return; }   // pages and their styles redraw as you type
+      if (e.document === live.doc && options.runWhileTyping) liveSoon(1000);
+    }),
+    vscode.workspace.onDidSaveTextDocument((doc) => { if (live.panel && doc === live.doc) runLive(); }),
+    { dispose: () => { live.panel?.dispose(); } },
     status,
     vscode.window.onDidChangeActiveTextEditor(showStatus),
     vscode.window.onDidChangeVisibleTextEditors(colorAll),

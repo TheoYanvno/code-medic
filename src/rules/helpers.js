@@ -20,7 +20,8 @@ function commentOut(ctx) {
 
 /** Marks the line as intentional so Code Medic stops flagging it. */
 function ignore(ctx) {
-  const marker = ctx.lang === 'py' ? '  # code-medic-ignore' : ' // code-medic-ignore';
+  const marker = { py: '  # code-medic-ignore', html: ' <!-- code-medic-ignore -->', css: ' /* code-medic-ignore */' }[ctx.lang]
+    || ' // code-medic-ignore';
   return { line: ctx.line, start: ctx.raw.length, end: ctx.raw.length, text: marker };
 }
 

@@ -31,6 +31,7 @@ function fakeVscode() {
   const messages = [];
   const commands = {};
   const applied = [];
+  const panels = [];
   const decorated = [];                                   // [{ type, ranges }] from setDecorations
   const status = { text: '', tooltip: '', visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() {} };
   class Range { constructor(sl, sc, el, ec) { this.start = { line: sl, character: sc }; this.end = { line: el, character: ec }; } }
@@ -44,6 +45,7 @@ function fakeVscode() {
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
     CodeActionKind: { QuickFix: 'quickfix' },
     StatusBarAlignment: { Left: 1 },
+    ViewColumn: { Beside: -2 },
     languages: {
       createDiagnosticCollection: () => ({
         set: (uri, list) => diagnostics.set(uri.toString(), list),
@@ -59,6 +61,17 @@ function fakeVscode() {
       visibleTextEditors: [],
       createTextEditorDecorationType: (options) => ({ options, disposed: false, dispose() { this.disposed = true; } }),
       onDidChangeVisibleTextEditors: on('visible'),
+      createWebviewPanel: (id, title) => {
+        const panel = {
+          id, title, revealed: 0, disposed: false,
+          webview: { html: '', onDidReceiveMessage: (fn) => { panel.receive = fn; } },
+          onDidDispose: (fn) => { panel.onClose = fn; },
+          reveal() { panel.revealed++; },
+          dispose() { panel.disposed = true; panel.onClose?.(); },
+        };
+        panels.push(panel);
+        return panel;
+      },
       showInformationMessage: (m) => messages.push(m),
       onDidChangeActiveTextEditor: on('activeEditor'),
     },
@@ -68,12 +81,13 @@ function fakeVscode() {
       onDidOpenTextDocument: on('open'),
       onDidChangeTextDocument: on('change'),
       onDidCloseTextDocument: on('close'),
+      onDidSaveTextDocument: on('save'),
       onDidChangeConfiguration: on('config'),
       applyEdit: async (edit) => { applied.push(edit); return true; },
     },
     commands: { registerCommand: (name, fn) => { commands[name] = fn; return { dispose() {} }; } },
   };
-  return { api, handlers, config, diagnostics, messages, commands, applied, status, decorated };
+  return { api, handlers, config, diagnostics, messages, commands, applied, status, decorated, panels };
 }
 
 /** An editor showing a document; records the decorations set on it. */
@@ -220,14 +234,14 @@ test('closing a document clears its diagnostics', () => {
   assert.strictEqual(fake.diagnostics.has('file:///l.js'), false);
 });
 
-test('each visible file is coloured by its language: red TypeScript, yellow JavaScript and Java, blue Python', () => {
+test('each visible file is coloured by its language, each its own colour', () => {
   const docs = [makeDoc('let a: number = 1;\n', 'typescript', 'a.ts'), makeDoc('let b = 1;\n', 'javascript', 'b.js'),
     makeDoc('class A {}\n', 'java', 'A.java'), makeDoc('x = 1\n', 'python', 'c.py'), makeDoc('# notes\n', 'markdown', 'd.md')];
   const fake = start(docs, { visible: true });
   const colorOf = (name) => fake.decorated.find((d) => d.doc.uri.name === name)?.type.options.color;
   assert.strictEqual(colorOf('a.ts'), '#e5534b');
   assert.strictEqual(colorOf('b.js'), '#e3b341');
-  assert.strictEqual(colorOf('A.java'), '#e3b341');
+  assert.strictEqual(colorOf('A.java'), '#b07219');
   assert.strictEqual(colorOf('c.py'), '#4a90e2');
   assert.strictEqual(colorOf('d.md'), undefined);
   const ts = fake.decorated.find((d) => d.doc.uri.name === 'a.ts');
@@ -250,4 +264,91 @@ test('the colour follows the file as it grows, and "tint" or "off" can be chosen
   fake.config.languageColors = 'off';
   fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
   assert.strictEqual(fake.decorated.length, 0);
+});
+
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+/** Waits until a condition is true (the live view runs files in the background). */
+const until = async (ok, ms = 8000) => { const end = Date.now() + ms; while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 25)); };
+
+test('the live view draws an HTML page and redraws it as you type', async () => {
+  const doc = makeDoc('<h1>Hello</h1>', 'html', 'page.html');
+  const fake = start([doc]);
+  fake.api.window.activeTextEditor = { document: doc };
+  fake.commands['codeMedic.openLiveView']();
+  const [panel] = fake.panels;
+  assert.match(panel.webview.html, /srcdoc="&lt;h1&gt;Hello&lt;\/h1&gt;"/);
+  doc.text = '<h1>Hello again</h1>';
+  fake.handlers.change({ document: doc });
+  await until(() => panel.webview.html.includes('Hello again'));
+  assert.match(panel.webview.html, /Hello again/);
+  fake.commands['codeMedic.openLiveView']();               // a second call reuses the panel
+  assert.strictEqual(fake.panels.length, 1);
+  assert.strictEqual(panel.revealed, 1);
+});
+
+test('the live view runs a saved file, shows what it prints, and runs it again on save', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-live-'));
+  const file = path.join(dir, 'hello.js');
+  fs.writeFileSync(file, 'process.stdout.write("hi from node");');
+  const doc = { ...makeDoc(fs.readFileSync(file, 'utf8'), 'javascript', 'hello.js'), fileName: file, isDirty: false, isUntitled: false };
+  const fake = start([doc]);
+  fake.api.window.activeTextEditor = { document: doc };
+  fake.commands['codeMedic.openLiveView']();
+  const [panel] = fake.panels;
+  await until(() => panel.webview.html.includes('hi from node'));
+  assert.match(panel.webview.html, /Finished/);
+  assert.strictEqual(panel.title, 'Live view: hello.js');
+  fs.writeFileSync(file, 'process.stdout.write("saved again");');
+  fake.handlers.save(doc);
+  await until(() => panel.webview.html.includes('saved again'));
+  assert.match(panel.webview.html, /saved again/);
+});
+
+test('an unsaved file waits for a save, and Run again runs a copy of the text', async () => {
+  const doc = { ...makeDoc('process.stdout.write("from a copy")', 'javascript', 'Untitled-1'), isUntitled: true, isDirty: true };
+  const fake = start([doc]);
+  fake.api.window.activeTextEditor = { document: doc };
+  fake.commands['codeMedic.openLiveView']();
+  const [panel] = fake.panels;
+  assert.match(panel.webview.html, /Save the file/);
+  panel.receive({ type: 'run' });
+  await until(() => panel.webview.html.includes('from a copy'));
+  assert.match(panel.webview.html, /from a copy/);
+});
+
+test('the live view says what it can show for other files, and closing it stops following', () => {
+  const doc = makeDoc('# notes', 'markdown', 'notes.md');
+  const fake = start([doc]);
+  fake.api.window.activeTextEditor = { document: doc };
+  fake.commands['codeMedic.openLiveView']();
+  assert.strictEqual(fake.panels.length, 0);
+  assert.match(fake.messages.at(-1), /HTML pages and CSS, and runs JavaScript, TypeScript, Python and Java/);
+  const page = makeDoc('<p>x</p>', 'html', 'p.html');
+  fake.api.window.activeTextEditor = { document: page };
+  fake.commands['codeMedic.openLiveView']();
+  fake.panels[0].dispose();
+  fake.handlers.activeEditor({ document: makeDoc('<p>y</p>', 'html', 'q.html') });   // no error once closed
+});
+
+test('a CSS file shows on the open page that uses it, and on a sample page otherwise', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-live-css-'));
+  const css = { ...makeDoc('h1 { color: purple; }', 'css', 'style.css'), fileName: path.join(dir, 'style.css'), isUntitled: false };
+  const lonely = start([css]);
+  lonely.api.window.activeTextEditor = { document: css };
+  lonely.commands['codeMedic.openLiveView']();
+  assert.match(lonely.panels[0].webview.html, /Heading 1/);           // the sample page
+  assert.match(lonely.panels[0].webview.html, /color: purple/);
+  const page = { ...makeDoc('<link rel="stylesheet" href="style.css"><h1>My site</h1>', 'html', 'index.html'), fileName: path.join(dir, 'index.html'), isUntitled: false };
+  const fake = start([css, page]);
+  fake.api.window.activeTextEditor = { document: css };
+  fake.commands['codeMedic.openLiveView']();
+  const [panel] = fake.panels;
+  assert.match(panel.webview.html, /My site/);
+  assert.match(panel.webview.html, /color: purple/);
+  css.text = 'h1 { color: green; }';
+  fake.handlers.change({ document: css });
+  await until(() => panel.webview.html.includes('color: green'));
+  assert.match(panel.webview.html, /color: green/);
 });

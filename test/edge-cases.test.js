@@ -59,6 +59,8 @@ test('every issue from every rule offers exactly two fixes', () => {
     javascript: 'var a = 1;\nif (a == 1) { debugger; }\nconsole.log(a);\nparseInt(a);\nfunction g() {\n  const unused = 2;\n  return 1;\n  a++;\n}',
     typescript: 'let b: any = x!.y;',
     python: 'def f(a=[]):\n    try:\n        pass\n    except:\n        print(a == None, a == True, a is "x")',
+    html: '<html>\n<img src="a.png">',
+    css: 'a { margin: 0px; color: red !important; }',
   };
   const seen = new Set();
   for (const [lang, code] of Object.entries(samples)) {

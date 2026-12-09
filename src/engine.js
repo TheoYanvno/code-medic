@@ -10,10 +10,40 @@
 // Columns stay the same, so a match in the masked line points at the right place in the real line.
 
 const LANGUAGES = {
-  javascript: 'js', javascriptreact: 'js', typescript: 'ts', typescriptreact: 'ts', python: 'py',
+  javascript: 'js', javascriptreact: 'js', typescript: 'ts', typescriptreact: 'ts', python: 'py', html: 'html', css: 'css',
 };
 
-const rules = { js: [], ts: [], py: [] };
+const rules = { js: [], ts: [], py: [], html: [], css: [] };
+
+/**
+ * HTML: blanks <!-- comments --> and the values inside tags (alt="...", href="..."), but not the page's
+ * text, so an apostrophe in a sentence can't hide the tags after it.
+ */
+function maskHtml(line, state) {
+  const out = line.split('');
+  const blank = (from, to) => { for (let k = from; k < to; k++) out[k] = ' '; };
+  let i = 0;
+  while (i < line.length) {
+    if (state.inBlock) {
+      const close = line.indexOf('-->', i);
+      if (close === -1) { blank(i, line.length); break; }
+      blank(i, close); state.inBlock = false; i = close + 3; continue;
+    }
+    if (line.startsWith('<!--', i)) { state.inBlock = true; i += 4; continue; }
+    const c = line[i];
+    if (c === '<' && /[a-zA-Z/!]/.test(line[i + 1] || '')) state.inTag = true;
+    else if (c === '>') state.inTag = false;
+    else if (state.inTag && (c === '"' || c === "'")) {
+      let j = line.indexOf(c, i + 1);
+      if (j === -1) j = line.length;
+      blank(i + 1, j);
+      i = j + 1;
+      continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
 
 /** Adds a rule. A rule is { id, languages: ['js', ...], check(ctx) -> issues }. */
 function register(rule) {
@@ -26,6 +56,7 @@ function register(rule) {
  * JS block comments and template literals, and Python triple-quoted strings (docstrings).
  */
 function mask(line, lang, state = { inBlock: false, inString: null }) {
+  if (lang === 'html') return maskHtml(line, state);
   const out = line.split('');
   let i = 0;
   const blank = (from, to) => { for (let k = from; k < to; k++) out[k] = ' '; };
@@ -52,10 +83,11 @@ function mask(line, lang, state = { inBlock: false, inString: null }) {
     const two = line.slice(i, i + 2);
     const three = line.slice(i, i + 3);
     if (lang === 'py' && c === '#') { blank(i, line.length); break; }
-    if (lang !== 'py' && two === '//') { blank(i, line.length); break; }
+    const script = lang === 'js' || lang === 'ts';
+    if (script && two === '//') { blank(i, line.length); break; }   // CSS has no // comments (think url(http://...))
     if (lang !== 'py' && two === '/*') { state.inBlock = true; i += 2; continue; }
     if (lang === 'py' && (three === '"""' || three === "'''")) { state.inString = three; i += 3; continue; }
-    if (lang !== 'py' && c === '`') { state.inString = '`'; i += 1; continue; }
+    if (script && c === '`') { state.inString = '`'; i += 1; continue; }
     if (c === '"' || c === "'") {
       let j = closing(c, i + 1);
       if (j === -1) j = line.length;
@@ -94,7 +126,7 @@ function analyze(text, languageId, options) {
   const { off, severity } = normalizeOptions(options);
   const active = rules[lang].filter((r) => !off.has(r.id));
   const lines = text.split(/\r?\n/);
-  const state = { inBlock: false, inString: null };
+  const state = { inBlock: false, inString: null, inTag: false };
   const masked = lines.map((l) => mask(l, lang, state));
   const issues = [];
   lines.forEach((raw, line) => {

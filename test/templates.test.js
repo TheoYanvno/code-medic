@@ -13,13 +13,13 @@ require('../src/rules');
 const has = (cmd, args = ['--version']) => { try { execFileSync(cmd, args, { stdio: 'ignore' }); return true; } catch { return false; } };
 
 test('every language has templates, each with a prefix, a description and a body', () => {
-  for (const lang of ['javascript', 'typescript', 'python', 'java', 'javascriptreact', 'typescriptreact']) {
+  for (const lang of ['javascript', 'typescript', 'python', 'java', 'html', 'css', 'javascriptreact', 'typescriptreact']) {
     const list = templatesFor(lang);
     assert.ok(list.length >= 7, lang);
     for (const t of list) assert.ok(t.prefix.startsWith('cm-') && t.description && t.body, `${lang}: ${t.name}`);
   }
   assert.deepStrictEqual(templatesFor('markdown'), []);
-  assert.deepStrictEqual(fileTemplates().map((t) => t.language).sort(), ['java', 'javascript', 'python', 'python', 'typescript']);
+  assert.deepStrictEqual(fileTemplates().map((t) => t.language).sort(), ['css', 'html', 'java', 'javascript', 'python', 'python', 'typescript']);
 });
 
 test('placeholders expand to their defaults, nested ones and the file name too', () => {
@@ -29,7 +29,7 @@ test('placeholders expand to their defaults, nested ones and the file name too',
 });
 
 test('no template trips Code Medic\'s own rules', () => {
-  for (const lang of ['javascript', 'typescript', 'python']) {
+  for (const lang of ['javascript', 'typescript', 'python', 'html', 'css']) {
     for (const t of templatesFor(lang)) {
       const issues = analyze(expand(t.body), lang).map((i) => i.rule);
       assert.deepStrictEqual(issues, [], `${lang}: ${t.name}`);
