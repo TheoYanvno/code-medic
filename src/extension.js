@@ -13,6 +13,7 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { activateTools } = require('./tools');
 
 const SEVERITY = {
   error: vscode.DiagnosticSeverity.Error,
@@ -277,6 +278,7 @@ function activate(context) {
   );
   vscode.workspace.textDocuments.forEach(check);
   colorAll();
+  return activateTools(context, vscode);   // inline messages, spelling, imports, Go Live, formatter, SQLite, requests
 }
 
 function deactivate() {}

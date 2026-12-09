@@ -3,3 +3,4 @@ examples/**
 .github/**
 .gitignore
 **/*.test.js
+tools/**

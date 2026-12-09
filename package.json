@@ -1,8 +1,8 @@
 {
   "name": "balm-of-gilead",
   "displayName": "Balm of Gilead: Code Medic",
-  "description": "Finds common mistakes in JavaScript, TypeScript, Python, HTML and CSS as you type, explains each one in plain words, and offers two ways to fix it. Plus starter templates, language colours and a live view of what your code makes.",
-  "version": "1.0.0",
+  "description": "Finds and fixes common mistakes in JavaScript, TypeScript, Python, HTML and CSS, and does the jobs of several extensions in one: inline error messages, spell check, a formatter, import completion, Go Live, a SQLite viewer and a request runner. Plus templates, language colours and a live view.",
+  "version": "1.1.0",
   "icon": "images/icon.png",
   "publisher": "theoyanvno",
   "license": "MIT",
@@ -17,8 +17,10 @@
   },
   "categories": [
     "Linters",
+    "Formatters",
+    "Snippets",
     "Education",
-    "Snippets"
+    "Other"
   ],
   "keywords": [
     "linter",
@@ -32,7 +34,16 @@
     "templates",
     "java",
     "html",
-    "css"
+    "css",
+    "formatter",
+    "spell check",
+    "error lens",
+    "live server",
+    "sqlite",
+    "rest client",
+    "http",
+    "npm",
+    "prettier"
   ],
   "activationEvents": [
     "onLanguage:javascript",
@@ -42,7 +53,13 @@
     "onLanguage:python",
     "onLanguage:java",
     "onLanguage:html",
-    "onLanguage:css"
+    "onLanguage:css",
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:markdown",
+    "onLanguage:http",
+    "onCustomEditor:codeMedic.sqliteViewer",
+    "onStartupFinished"
   ],
   "main": "./src/extension.js",
   "contributes": {
@@ -67,6 +84,31 @@
         "command": "codeMedic.openLiveView",
         "title": "Code Medic: Open live view",
         "icon": "$(open-preview)"
+      },
+      {
+        "command": "codeMedic.goLive",
+        "title": "Code Medic: Go Live (open in browser, reload on save)",
+        "icon": "$(broadcast)"
+      },
+      {
+        "command": "codeMedic.stopLive",
+        "title": "Code Medic: Stop Go Live"
+      },
+      {
+        "command": "codeMedic.useAsFormatter",
+        "title": "Code Medic: Make Code Medic my formatter"
+      },
+      {
+        "command": "codeMedic.addWord",
+        "title": "Code Medic: Add a word to my dictionary"
+      },
+      {
+        "command": "codeMedic.sendRequest",
+        "title": "Code Medic: Send request"
+      },
+      {
+        "command": "codeMedic.newRequestFile",
+        "title": "Code Medic: New request file (.http)"
       }
     ],
     "configuration": {
@@ -139,6 +181,80 @@
           "type": "boolean",
           "default": false,
           "description": "Run the file in the live view each time you pause typing, not only when you save. HTML and CSS always update as you type."
+        },
+        "codeMedic.inlineMessages.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show each line's most serious problem at the end of the line, from every extension (like Error Lens)."
+        },
+        "codeMedic.inlineMessages.level": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "info",
+            "hint"
+          ],
+          "default": "info",
+          "description": "The least serious kind of problem to show at the end of the line."
+        },
+        "codeMedic.inlineMessages.showSpelling": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also show spelling mistakes at the end of the line."
+        },
+        "codeMedic.spelling.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check spelling in comments, strings, Markdown, plain text and page text."
+        },
+        "codeMedic.spelling.words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Words the spell checker should accept (names, project words). Add them from the light bulb."
+        },
+        "codeMedic.importCompletion.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest package names and file paths inside import and require."
+        },
+        "codeMedic.goLive.port": {
+          "type": "number",
+          "default": 5500,
+          "description": "The port Go Live tries first (the next free one is used if it's taken)."
+        },
+        "codeMedic.goLive.statusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the Go Live button in the status bar."
+        },
+        "codeMedic.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Format JavaScript, TypeScript, JSON, CSS and HTML with Format Document (Shift+Alt+F)."
+        },
+        "codeMedic.format.onSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Format those files each time you save."
+        },
+        "codeMedic.format.quotes": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "double",
+            "single"
+          ],
+          "default": "keep",
+          "description": "Quote style for JavaScript and TypeScript strings (\"keep\" leaves them as written)."
+        },
+        "codeMedic.requests.timeoutSeconds": {
+          "type": "number",
+          "default": 30,
+          "description": "How long to wait for an answer to a request from a .http file."
         }
       }
     },
@@ -160,6 +276,11 @@
           "command": "codeMedic.openLiveView",
           "group": "navigation",
           "when": "editorLangId =~ /^(javascript|typescript|python|java|html|css)$/"
+        },
+        {
+          "command": "codeMedic.goLive",
+          "when": "resourceLangId == html",
+          "group": "navigation"
         }
       ]
     },
@@ -195,6 +316,48 @@
       {
         "language": "css",
         "path": "./snippets/css.json"
+      }
+    ],
+    "languages": [
+      {
+        "id": "http",
+        "aliases": [
+          "HTTP request",
+          "http"
+        ],
+        "extensions": [
+          ".http",
+          ".rest"
+        ],
+        "configuration": "./syntaxes/http.language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "http",
+        "scopeName": "source.http",
+        "path": "./syntaxes/http.tmLanguage.json"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "codeMedic.sqliteViewer",
+        "displayName": "Code Medic SQLite Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.db"
+          },
+          {
+            "filenamePattern": "*.sqlite"
+          },
+          {
+            "filenamePattern": "*.sqlite3"
+          },
+          {
+            "filenamePattern": "*.db3"
+          }
+        ],
+        "priority": "default"
       }
     ]
   },

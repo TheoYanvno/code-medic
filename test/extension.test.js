@@ -33,6 +33,11 @@ function fakeVscode() {
   const applied = [];
   const panels = [];
   const decorated = [];                                   // [{ type, ranges }] from setDecorations
+  const collections = {};                                 // name -> Map(uri -> diagnostics), for collections other than Code Medic's
+  const opened = [];                                      // URLs opened in the browser
+  const clipboard = [];
+  const updates = [];                                     // configuration updates: [key, value, target]
+  const statusItems = [];
   const status = { text: '', tooltip: '', visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() {} };
   class Range { constructor(sl, sc, el, ec) { this.start = { line: sl, character: sc }; this.end = { line: el, character: ec }; } }
   class Diagnostic { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } }
@@ -40,24 +45,44 @@ function fakeVscode() {
   class CodeAction { constructor(title, kind) { Object.assign(this, { title, kind }); } }
   class Hover { constructor(contents) { this.contents = contents; } }
   class MarkdownString { constructor(value) { this.value = value; } }
+  class Position { constructor(line, character) { Object.assign(this, { line, character }); } }
+  class CompletionItem { constructor(label, kind) { Object.assign(this, { label, kind }); } }
+  class CodeLens { constructor(range, command) { Object.assign(this, { range, command }); } }
+  const Uri = { parse: (s) => ({ toString: () => s, fsPath: s }), file: (f) => ({ toString: () => `file:///${f}`, fsPath: f }) };
   const api = {
-    Range, Diagnostic, WorkspaceEdit, CodeAction, Hover, MarkdownString,
+    Range, Diagnostic, WorkspaceEdit, CodeAction, Hover, MarkdownString, Position, CompletionItem, CodeLens, Uri,
+    TextEdit: { replace: (range, newText) => ({ range, newText }) },
+    CompletionItemKind: { Module: 8, Folder: 18, File: 16 },
+    ConfigurationTarget: { Global: 1, Workspace: 2 },
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
     CodeActionKind: { QuickFix: 'quickfix' },
-    StatusBarAlignment: { Left: 1 },
+    StatusBarAlignment: { Left: 1, Right: 2 },
     ViewColumn: { Beside: -2 },
     languages: {
-      createDiagnosticCollection: () => ({
-        set: (uri, list) => diagnostics.set(uri.toString(), list),
-        delete: (uri) => diagnostics.delete(uri.toString()),
-        dispose() {},
-      }),
-      registerCodeActionsProvider: (_sel, provider) => { handlers.codeActions = provider; return { dispose() {} }; },
+      createDiagnosticCollection: (name) => {
+        const map = name === 'code-medic' ? diagnostics : (collections[name] = new Map());
+        return { set: (uri, list) => map.set(uri.toString(), list), delete: (uri) => map.delete(uri.toString()), dispose() {} };
+      },
+      getDiagnostics: (uri) => [diagnostics, ...Object.values(collections)].flatMap((m) => m.get(uri.toString()) || []),
+      onDidChangeDiagnostics: on('diagnostics'),
+      registerCodeActionsProvider: (_sel, provider) => { if (handlers.codeActions) handlers.spellActions = provider; else handlers.codeActions = provider; return { dispose() {} }; },
+      registerCompletionItemProvider: (_sel, provider) => { handlers.completion = provider; return { dispose() {} }; },
+      registerDocumentFormattingEditProvider: (sel, provider) => { handlers.formatter = provider; handlers.formatterSelector = sel; return { dispose() {} }; },
+      registerCodeLensProvider: (_sel, provider) => { handlers.codeLens = provider; return { dispose() {} }; },
       registerHoverProvider: (_sel, provider) => { handlers.hover = provider; return { dispose() {} }; },
     },
     window: {
       activeTextEditor: undefined,
-      createStatusBarItem: () => status,
+      createStatusBarItem: () => {
+        if (!statusItems.length) { statusItems.push(status); return status; }
+        const item = { text: '', visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() {} };
+        statusItems.push(item);
+        return item;
+      },
+      registerCustomEditorProvider: (viewType, provider) => { handlers.customEditor = provider; handlers.customEditorType = viewType; return { dispose() {} }; },
+      showWarningMessage: (m) => messages.push(m),
+      showErrorMessage: (m) => messages.push(m),
+      setStatusBarMessage: () => ({ dispose() {} }),
       visibleTextEditors: [],
       createTextEditorDecorationType: (options) => ({ options, disposed: false, dispose() { this.disposed = true; } }),
       onDidChangeVisibleTextEditors: on('visible'),
@@ -77,17 +102,25 @@ function fakeVscode() {
     },
     workspace: {
       textDocuments: [],
-      getConfiguration: () => ({ get: (key, fallback) => config[key] ?? fallback }),
+      getConfiguration: (section) => ({
+        get: (key, fallback) => (section === 'codeMedic' || !section ? config[key] : undefined) ?? fallback,
+        update: async (key, value, target) => { updates.push([section ? `${section}.${key}` : key, value, target]); if (section === 'codeMedic') config[key] = value; },
+        inspect: () => undefined,
+      }),
       onDidOpenTextDocument: on('open'),
       onDidChangeTextDocument: on('change'),
       onDidCloseTextDocument: on('close'),
       onDidSaveTextDocument: on('save'),
+      onWillSaveTextDocument: on('willSave'),
+      workspaceFolders: undefined,
+      getWorkspaceFolder: () => undefined,
       onDidChangeConfiguration: on('config'),
       applyEdit: async (edit) => { applied.push(edit); return true; },
     },
     commands: { registerCommand: (name, fn) => { commands[name] = fn; return { dispose() {} }; } },
+    env: { openExternal: async (uri) => { opened.push(uri.toString()); return true; }, clipboard: { writeText: async (t) => { clipboard.push(t); } } },
   };
-  return { api, handlers, config, diagnostics, messages, commands, applied, status, decorated, panels };
+  return { api, handlers, config, diagnostics, messages, commands, applied, status, decorated, panels, collections, opened, clipboard, updates, statusItems };
 }
 
 /** An editor showing a document; records the decorations set on it. */
@@ -104,7 +137,8 @@ function start(openDocs = [], { visible = false, config = {} } = {}) {
   try {
     for (const key of Object.keys(require.cache)) if (/[\\/]src[\\/]/.test(key)) delete require.cache[key];
     const ext = require('../src/extension');
-    ext.activate({ subscriptions: [] });
+    fake.subscriptions = [];
+    fake.tools = ext.activate({ subscriptions: fake.subscriptions });
   } finally {
     Module._load = load;
   }
@@ -251,24 +285,26 @@ test('each visible file is coloured by its language, each its own colour', () =>
 test('the colour follows the file as it grows, and "tint" or "off" can be chosen in settings', () => {
   const doc = makeDoc('x = 1\n', 'python', 'e.py');
   const fake = start([doc], { visible: true });
+  const colours = () => fake.decorated.filter((d) => !d.type.options.after);   // leave out the inline messages
   doc.text = 'x = 1\ny = 2\nz = 3\n';
   fake.decorated.length = 0;
   fake.handlers.change({ document: doc });
-  assert.strictEqual(fake.decorated.at(-1).ranges[0].end.line, 3);
-  const before = fake.decorated.at(-1).type;
+  assert.strictEqual(colours().at(-1).ranges[0].end.line, 3);
+  const before = colours().at(-1).type;
   fake.config.languageColors = 'tint';
   fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
   assert.strictEqual(before.disposed, true);              // the old colour is removed
-  assert.match(fake.decorated.at(-1).type.options.backgroundColor, /^rgba\(74, 144, 226, 0\.07\)$/);
+  assert.match(colours().at(-1).type.options.backgroundColor, /^rgba\(74, 144, 226, 0\.07\)$/);
   fake.decorated.length = 0;
   fake.config.languageColors = 'off';
   fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
-  assert.strictEqual(fake.decorated.length, 0);
+  assert.strictEqual(colours().length, 0);
 });
 
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
+const http = require('node:http');
 /** Waits until a condition is true (the live view runs files in the background). */
 const until = async (ok, ms = 8000) => { const end = Date.now() + ms; while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 25)); };
 
@@ -351,4 +387,133 @@ test('a CSS file shows on the open page that uses it, and on a sample page other
   fake.handlers.change({ document: css });
   await until(() => panel.webview.html.includes('color: green'));
   assert.match(panel.webview.html, /color: green/);
+});
+
+// ---- the everyday tools: spelling, inline messages, imports, formatter, Go Live, SQLite, requests ----
+
+/** A saved document on disk, with the fields the tools read. */
+function fileDoc(text, languageId, file) {
+  const doc = makeDoc(text, languageId, path.basename(file));
+  doc.fileName = file;
+  doc.isUntitled = false;
+  doc.uri.fsPath = file;
+  doc.uri.scheme = 'file';
+  doc.lineAt = (n) => ({ text: doc.text.split('\n')[n], range: { end: { line: n, character: doc.text.split('\n')[n].length } } });
+  return doc;
+}
+
+test('spelling: mistakes in comments become hints with suggestions and "add to dictionary"', async () => {
+  const doc = makeDoc('// Recieve the data\nconst x = 1;\n', 'javascript', 's.js');
+  doc.getText = (range) => (range ? doc.text.split('\n')[range.start.line].slice(range.start.character, range.end.character) : doc.text);
+  const fake = start([doc]);
+  const [d] = fake.collections['code-medic-spelling'].get('file:///s.js');
+  assert.strictEqual(d.message, '"Recieve" may be misspelled.');
+  assert.strictEqual(d.source, 'Spelling');
+  assert.strictEqual(fake.diagnostics.get('file:///s.js').length, 0);      // not mixed into Code Medic's own list
+  const actions = fake.handlers.spellActions.provideCodeActions(doc, d.range, { diagnostics: [d] });
+  assert.strictEqual(actions[0].title, 'Change to "Receive"');
+  assert.strictEqual(actions[0].isPreferred, true);
+  const add = actions.find((a) => a.title.startsWith('Add'));
+  await fake.commands[add.command.command](...add.command.arguments);
+  assert.deepStrictEqual(fake.updates.at(-1), ['codeMedic.spelling.words', ['Recieve'], 1]);
+  fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
+  assert.strictEqual(fake.collections['code-medic-spelling'].get('file:///s.js').length, 0);
+});
+
+test('inline messages: the most serious problem is written after its line, and can be turned off', () => {
+  const doc = makeDoc('var a = 1;\nif (a == 1) {}\n', 'javascript', 'i.js');
+  const fake = start([doc], { visible: true });
+  const inline = () => fake.decorated.filter((x) => x.type.options.after && x.ranges.length);
+  fake.handlers.diagnostics();
+  const texts = inline().flatMap((x) => x.ranges.map((r) => [r.range.start.line, r.renderOptions.after.contentText]));
+  assert.ok(texts.some(([line, t]) => line === 1 && /^Code Medic: /.test(t)));
+  fake.decorated.length = 0;
+  fake.config['inlineMessages.enable'] = false;
+  fake.handlers.config({ affectsConfiguration: (s) => s === 'codeMedic' });
+  assert.strictEqual(inline().length, 0);
+});
+
+test('import completion offers files next to the document', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-ext-imp-'));
+  fs.writeFileSync(path.join(dir, 'helper.js'), '');
+  const doc = fileDoc("const h = require('./", 'javascript', path.join(dir, 'main.js'));
+  const fake = start([doc]);
+  const items = fake.handlers.completion.provideCompletionItems(doc, { line: 0, character: 21 });
+  assert.deepStrictEqual(items.map((i) => i.insertText), ['./helper.js']);
+  assert.strictEqual(items[0].range.start.character, 19);
+  assert.strictEqual(fake.handlers.completion.provideCompletionItems(doc, { line: 0, character: 5 }), undefined);
+});
+
+test('formatter: Format Document fixes spacing; format on save can be turned on; it can become the default formatter', async () => {
+  const doc = fileDoc('if(a){b()}\n', 'javascript', path.join(os.tmpdir(), 'fmt.js'));
+  const fake = start([doc]);
+  const [edit] = fake.handlers.formatter.provideDocumentFormattingEdits(doc, { tabSize: 2, insertSpaces: true });
+  assert.strictEqual(edit.newText, 'if (a) { b() }\n');
+  assert.deepStrictEqual(fake.handlers.formatterSelector.map((s) => s.language), ['javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'json', 'jsonc', 'css', 'html']);
+  let waited = null;
+  fake.handlers.willSave({ document: doc, waitUntil: (p) => { waited = p; } });
+  assert.strictEqual(waited, null);                                   // off by default
+  fake.config['format.onSave'] = true;
+  fake.handlers.willSave({ document: doc, waitUntil: (p) => { waited = p; } });
+  assert.strictEqual((await waited)[0].newText, 'if (a) { b() }\n');
+  await fake.commands['codeMedic.useAsFormatter']();
+  assert.ok(fake.updates.some(([k, v]) => k === 'editor.defaultFormatter' && v === 'theoyanvno.balm-of-gilead'));
+});
+
+test('Go Live serves the folder, opens the page in the browser and stops from the status bar', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-ext-live-'));
+  fs.writeFileSync(path.join(dir, 'index.html'), '<body>x</body>');
+  const doc = fileDoc('<body>x</body>', 'html', path.join(dir, 'index.html'));
+  const fake = start([doc], { config: { 'goLive.port': 0 } });
+  fake.api.window.activeTextEditor = { document: doc };
+  const item = fake.statusItems.find((s) => /Go Live/.test(s.text));
+  assert.ok(item.visible);
+  await fake.commands['codeMedic.goLive']();
+  assert.match(fake.opened[0], /^http:\/\/127\.0\.0\.1:\d+\/index\.html$/);
+  assert.match(item.text, /Port \d+/);
+  const page = await fetch(fake.opened[0]).then((r) => r.text());
+  assert.match(page, /EventSource/);
+  fake.handlers.save(doc);                                            // tells the page to reload; no error
+  await fake.commands['codeMedic.stopLive']();
+  assert.match(item.text, /Go Live/);
+});
+
+test('SQLite files open in a viewer that lists tables and pages through rows', async () => {
+  const fake = start([]);
+  assert.strictEqual(fake.handlers.customEditorType, 'codeMedic.sqliteViewer');
+  const uri = { fsPath: path.join(__dirname, 'fixtures', 'sample.db') };
+  const document = fake.handlers.customEditor.openCustomDocument(uri);
+  const posted = [];
+  const panel = { webview: { html: '', options: {}, onDidReceiveMessage: (fn) => { panel.receive = fn; }, postMessage: (m) => posted.push(m) } };
+  fake.handlers.customEditor.resolveCustomEditor(document, panel);
+  assert.match(panel.webview.html, /people<span class="muted">5000/);
+  assert.match(panel.webview.html, /order items/);
+  await panel.receive({ type: 'rows', name: 'people', offset: 0, limit: 2, q: '' });
+  assert.deepStrictEqual(posted[0].rows, [[1, 'Person 1', 1, 0.25, null, null], [2, 'Person 2', 2, 0.5, null, null]]);
+  assert.strictEqual(posted[0].more, true);
+  await panel.receive({ type: 'rows', name: 'people', offset: 0, limit: 5, q: 'zoë' });
+  assert.deepStrictEqual(posted[1].rows.map((r) => r[0]), [7]);
+  await panel.receive({ type: 'rows', name: 'adults', offset: 0, limit: 5, q: '' });
+  assert.strictEqual(posted[2].view, true);
+  document.dispose();
+});
+
+test('.http files get a "Send request" link above each request, and the response opens beside', async () => {
+  const server = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const text = `@base = http://127.0.0.1:${server.address().port}\n\n### Ping\nGET {{base}}/ping\n`;
+    const doc = fileDoc(text, 'http', path.join(os.tmpdir(), 'api.http'));
+    const fake = start([doc]);
+    const [lens] = fake.handlers.codeLens.provideCodeLenses(doc);
+    assert.strictEqual(lens.command.title, '▶ Send request');
+    assert.strictEqual(lens.range.start.line, 3);
+    await fake.commands['codeMedic.sendRequest'](doc.uri, 3);
+    const [panel] = fake.panels;
+    assert.match(panel.webview.html, /200/);
+    assert.match(panel.webview.html, /&quot;ok&quot;: true/);
+    assert.match(panel.title, /Ping/);
+    await panel.receive({ type: 'copy', text: 'hello' });
+    assert.deepStrictEqual(fake.clipboard, ['hello']);
+  } finally { server.close(); }
 });

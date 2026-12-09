@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- Inline messages: each line's most serious problem written at the end of the line, for every extension's problems
+- Spell checker for comments, strings, Markdown, plain text and page text, with suggestions and a personal dictionary
+- Formatter for JavaScript, TypeScript, JSON, CSS and HTML that keeps your line breaks and never changes what the code does
+- Import completion: packages from package.json, Node built-ins, and relative paths
+- Go Live: serve a folder to your browser with reload on save
+- SQLite viewer for .db, .sqlite and .sqlite3 files, read-only, with search and CSV export
+- Request runner: send requests from .http and .rest files, with variables and built-in values
+- 145 tests in all
+
 ## 1.0.0
 
 - First Marketplace release

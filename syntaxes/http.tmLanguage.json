@@ -1,0 +1,12 @@
+{
+  "scopeName": "source.http",
+  "name": "HTTP request",
+  "patterns": [
+    { "match": "^###.*$", "name": "markup.heading.http" },
+    { "match": "^\\s*(#|//).*$", "name": "comment.line.http" },
+    { "match": "^\\s*(@)([\\w.-]+)\\s*(=)\\s*(.*)$", "captures": { "1": { "name": "keyword.operator.http" }, "2": { "name": "variable.other.http" }, "3": { "name": "keyword.operator.http" }, "4": { "name": "string.unquoted.http" } } },
+    { "match": "^\\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)\\s+(\\S+)(\\s+HTTP/[\\d.]+)?", "captures": { "1": { "name": "keyword.control.http" }, "2": { "name": "markup.underline.link.http" }, "3": { "name": "constant.language.http" } } },
+    { "match": "^\\s*([\\w-]+)\\s*(:)\\s*(.*)$", "captures": { "1": { "name": "entity.name.tag.http" }, "2": { "name": "punctuation.separator.http" }, "3": { "name": "string.unquoted.http" } } },
+    { "match": "\\{\\{[^}]+\\}\\}", "name": "variable.parameter.http" }
+  ]
+}

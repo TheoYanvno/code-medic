@@ -1,0 +1,16 @@
+# Click "Send request" above a request to send it. The response opens beside this file.
+@base = https://jsonplaceholder.typicode.com
+
+### Get a post
+GET {{base}}/posts/1
+Accept: application/json
+
+### Create a post
+POST {{base}}/posts
+Content-Type: application/json
+
+{
+  "title": "Hello from Code Medic",
+  "id": "{{$guid}}",
+  "userId": 1
+}
